@@ -1,3 +1,4 @@
+
 /* =========================================================
    GOJAK TECHOPS — EVALUASI PERANGKAT
    Evaluasi Hardware dan Riwayat Maintenance
@@ -5,7 +6,7 @@
    - Evaluasi hardware: Publik dan Admin.
    - Riwayat maintenance: Admin saja.
    - Tidak mengubah database.
-   - Data baru dievaluasi setelah tombol Proses Evaluasi ditekan.
+   - Hasil evaluasi diproses setelah tombol ditekan.
    - Menggunakan CSS dan ikon bawaan TechOps UI.
    ========================================================= */
 
@@ -137,20 +138,6 @@
       : `${age} tahun`;
   }
 
-  function formatDate(value) {
-    if (!value) return "-";
-
-    const date = parseDate(value);
-
-    if (!date) return "-";
-
-    return new Intl.DateTimeFormat("id-ID", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric"
-    }).format(date);
-  }
-
   function parseDate(value) {
     if (!value) return null;
 
@@ -197,109 +184,206 @@
     return date;
   }
 
+  function formatDate(value) {
+    if (!value) return "-";
+
+    const date = parseDate(value);
+
+    if (!date) return "-";
+
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    }).format(date);
+  }
+
+  // =======================================================
+  // STATUS EVALUASI
+  // =======================================================
+
+  const STATUS = {
+    critical: "replacement",
+    attention: "attention",
+    safe: "suitable"
+  };
+
+  function result(status, reason = "", extra = {}) {
+    return {
+      status,
+      reason,
+      ...extra
+    };
+  }
+
   // =======================================================
   // EVALUASI RAM
   // =======================================================
 
+  function getRamCapacity(value) {
+    return numberValue(value);
+  }
+
+  function getRamType(value) {
+    const text = String(value ?? "").toUpperCase();
+
+    const match = text.match(/\bDDR\s*([345])\b/);
+
+    return match ? `DDR${match[1]}` : null;
+  }
+
   function evaluateRam(value) {
-    const ram = numberValue(value);
+    const ram = getRamCapacity(value);
+    const ddr = getRamType(value);
 
     if (ram === null) {
-      return {
-        status: "attention",
-        value: null,
-        reason: "Kapasitas RAM belum tercatat."
-      };
+      return result(
+        "attention",
+        "Kapasitas RAM belum dapat dibaca.",
+        { value: null, ddr }
+      );
     }
 
+    // DDR3: seluruh kapasitas masuk Perlu Diganti.
+    if (ddr === "DDR3") {
+      return result(
+        "critical",
+        `RAM ${ram} GB menggunakan DDR3.`,
+        { value: ram, ddr }
+      );
+    }
+
+    // Kapasitas di bawah 4 GB.
     if (ram < 4) {
-      return {
-        status: "critical",
-        value: ram,
-        reason: `RAM ${ram} GB masih terbatas dan perlu ditingkatkan.`
-      };
+      return result(
+        "critical",
+        `RAM ${ram} GB masih terlalu kecil.`,
+        { value: ram, ddr }
+      );
     }
 
+    // DDR4: 4 sampai 8 GB perlu diperhatikan.
+    if (ddr === "DDR4") {
+      if (ram <= 8) {
+        return result(
+          "attention",
+          `RAM DDR4 ${ram} GB perlu ditingkatkan.`,
+          { value: ram, ddr }
+        );
+      }
+
+      return result(
+        "safe",
+        "",
+        { value: ram, ddr }
+      );
+    }
+
+    // DDR5: 4 sampai 7 GB perlu diperhatikan.
+    if (ddr === "DDR5") {
+      if (ram <= 7) {
+        return result(
+          "attention",
+          `RAM DDR5 ${ram} GB masih perlu diperhatikan.`,
+          { value: ram, ddr }
+        );
+      }
+
+      return result(
+        "safe",
+        "",
+        { value: ram, ddr }
+      );
+    }
+
+    // Jika jenis DDR tidak diketahui, gunakan
+    // batas kapasitas dasar yang sudah disepakati.
     if (ram <= 7) {
-      return {
-        status: "attention",
-        value: ram,
-        reason: `RAM ${ram} GB masih perlu diperhatikan.`
-      };
+      return result(
+        "attention",
+        `RAM ${ram} GB perlu diperhatikan. Jenis DDR belum dikenali.`,
+        { value: ram, ddr }
+      );
     }
 
-    return {
-      status: "safe",
-      value: ram,
-      reason: ""
-    };
+    return result(
+      "attention",
+      "Jenis DDR RAM belum dapat dipastikan.",
+      { value: ram, ddr }
+    );
   }
 
   // =======================================================
-  // GENERASI INTEL CORE
+  // EVALUASI KELAS PROSESOR
   // =======================================================
 
-  function getIntelGeneration(value) {
+  function getCpuClass(value) {
     const cpu = String(value ?? "").toUpperCase();
 
     if (!cpu.trim()) return null;
 
-    const match = cpu.match(
-      /\bI[3579]\s*[- ]?\s*(\d{4,5})\b/
+    // Intel Core i3, i5, i7, i9.
+    let match = cpu.match(
+      /\bCORE\s*I([3579])\b|\bI([3579])[-\s]?\d{4,5}\b/
     );
 
-    if (!match) return null;
+    if (match) {
+      return Number(match[1] || match[2]);
+    }
 
-    const model = match[1];
+    // AMD Ryzen 3, Ryzen 5, Ryzen 7, Ryzen 9.
+    match = cpu.match(
+      /\bRYZEN\s*([3579])\b/
+    );
 
-    return model.length === 4
-      ? Number(model[0])
-      : Number(model.slice(0, 2));
+    if (match) {
+      return Number(match[1]);
+    }
+
+    return null;
   }
 
-  function getCpuGenerationLabel(value) {
-    const generation = getIntelGeneration(value);
+  function cpuClassLabel(value) {
+    const cpuClass = getCpuClass(value);
 
-    return generation === null
-      ? "Tidak teridentifikasi"
-      : `Intel Core Gen ${generation}`;
+    if (cpuClass === null) {
+      return "Tidak teridentifikasi";
+    }
+
+    const cpu = String(value ?? "").toUpperCase();
+
+    return cpu.includes("RYZEN")
+      ? `AMD Ryzen ${cpuClass}`
+      : `Intel Core i${cpuClass}`;
   }
 
-  function evaluateCpuGeneration(value) {
+  function evaluateCpu(value) {
     const cpu = String(value ?? "").trim();
-    const generation = getIntelGeneration(cpu);
+    const cpuClass = getCpuClass(cpu);
 
-    if (!cpu || generation === null) {
-      return {
-        status: "attention",
-        generation: null,
-        reason: !cpu
-          ? "Processor belum tercatat."
-          : `Generasi processor "${cpu}" belum dapat dipastikan.`
-      };
+    if (!cpu || cpuClass === null) {
+      return result(
+        "attention",
+        cpu
+          ? `Kelas prosesor "${cpu}" belum dapat dikenali.`
+          : "Processor belum tercatat.",
+        { cpuClass: null }
+      );
     }
 
-    if (generation <= 3) {
-      return {
-        status: "critical",
-        generation,
-        reason: `Intel Core Gen ${generation} sudah perlu diganti.`
-      };
+    if (cpuClass === 3) {
+      return result(
+        "attention",
+        `${cpuClassLabel(cpu)} masuk kategori Perlu Diperhatikan.`,
+        { cpuClass }
+      );
     }
 
-    if (generation <= 6) {
-      return {
-        status: "attention",
-        generation,
-        reason: `Intel Core Gen ${generation} perlu diperhatikan.`
-      };
-    }
-
-    return {
-      status: "safe",
-      generation,
-      reason: ""
-    };
+    return result(
+      "safe",
+      "",
+      { cpuClass }
+    );
   }
 
   // =======================================================
@@ -310,41 +394,37 @@
     const storage = normalizeText(value);
 
     if (!storage) {
-      return {
-        status: "attention",
-        reason: "Jenis storage belum tercatat."
-      };
+      return result(
+        "attention",
+        "Jenis storage belum tercatat."
+      );
     }
 
-    // Prioritas media: NVMe > SSD > HDD.
-    // HDD tambahan tidak membuat hasil kritis
-    // jika perangkat memiliki SSD atau NVMe.
+    // Media terbaik menjadi penentu.
+    // NVMe > SSD > HDD.
 
     if (/\bnvme\b/.test(storage)) {
-      return {
-        status: "safe",
-        reason: ""
-      };
+      return result("safe");
     }
 
     if (/\bssd\b|solid.?state/.test(storage)) {
-      return {
-        status: "attention",
-        reason: "Storage menggunakan SSD."
-      };
+      return result(
+        "attention",
+        "Storage menggunakan SSD."
+      );
     }
 
     if (/\bhdd\b|hard.?disk/.test(storage)) {
-      return {
-        status: "critical",
-        reason: "Storage hanya menggunakan HDD."
-      };
+      return result(
+        "critical",
+        "Storage hanya menggunakan HDD."
+      );
     }
 
-    return {
-      status: "attention",
-      reason: `Jenis storage "${value}" belum dapat dipastikan.`
-    };
+    return result(
+      "attention",
+      `Jenis storage "${value}" belum dapat dipastikan.`
+    );
   }
 
   // =======================================================
@@ -355,34 +435,34 @@
     const core = numberValue(value);
 
     if (core === null) {
-      return {
-        status: "attention",
-        value: null,
-        reason: "Jumlah core belum tercatat."
-      };
+      return result(
+        "attention",
+        "Jumlah core belum tercatat.",
+        { value: null }
+      );
     }
 
     if (core <= 1) {
-      return {
-        status: "critical",
-        value: core,
-        reason: `Processor hanya memiliki ${core} core.`
-      };
+      return result(
+        "critical",
+        `Processor hanya memiliki ${core} core.`,
+        { value: core }
+      );
     }
 
     if (core <= 3) {
-      return {
-        status: "attention",
-        value: core,
-        reason: `${core} core masih perlu diperhatikan.`
-      };
+      return result(
+        "attention",
+        `${core} core masih perlu diperhatikan.`,
+        { value: core }
+      );
     }
 
-    return {
-      status: "safe",
-      value: core,
-      reason: ""
-    };
+    return result(
+      "safe",
+      "",
+      { value: core }
+    );
   }
 
   // =======================================================
@@ -393,34 +473,34 @@
     const thread = numberValue(value);
 
     if (thread === null) {
-      return {
-        status: "attention",
-        value: null,
-        reason: "Jumlah thread belum tercatat."
-      };
+      return result(
+        "attention",
+        "Jumlah thread belum tercatat.",
+        { value: null }
+      );
     }
 
     if (thread <= 4) {
-      return {
-        status: "critical",
-        value: thread,
-        reason: `Processor hanya memiliki ${thread} thread.`
-      };
+      return result(
+        "critical",
+        `Processor hanya memiliki ${thread} thread.`,
+        { value: thread }
+      );
     }
 
     if (thread <= 11) {
-      return {
-        status: "attention",
-        value: thread,
-        reason: `${thread} thread masih perlu diperhatikan.`
-      };
+      return result(
+        "attention",
+        `${thread} thread masih perlu diperhatikan.`,
+        { value: thread }
+      );
     }
 
-    return {
-      status: "safe",
-      value: thread,
-      reason: ""
-    };
+    return result(
+      "safe",
+      "",
+      { value: thread }
+    );
   }
 
   // =======================================================
@@ -431,33 +511,80 @@
     const age = getComputerAge(year);
 
     if (age === null) {
-      return {
-        status: "attention",
-        age: null,
-        reason: "Usia pakai belum dapat dihitung karena data tahun perangkat tidak valid."
-      };
+      return result(
+        "attention",
+        "Usia perangkat belum dapat dihitung.",
+        { age: null }
+      );
     }
 
     if (age >= 13) {
-      return {
-        status: "critical",
-        age,
-        reason: `Usia pakai ${age} tahun. Perlu diprioritaskan untuk penggantian.`
-      };
+      return result(
+        "critical",
+        `Usia pakai ${age} tahun.`,
+        { age }
+      );
     }
 
     if (age >= 9) {
+      return result(
+        "attention",
+        `Usia pakai ${age} tahun.`,
+        { age }
+      );
+    }
+
+    return result(
+      "safe",
+      "",
+      { age }
+    );
+  }
+
+  // =======================================================
+  // PENENTUAN HASIL MAYORITAS
+  // =======================================================
+
+  function determineMajority(components) {
+    const counts = {
+      suitable: 0,
+      attention: 0,
+      replacement: 0
+    };
+
+    Object.values(components).forEach(item => {
+      const category = STATUS[item.status];
+
+      if (category) {
+        counts[category]++;
+      }
+    });
+
+    const maxVotes = Math.max(
+      counts.suitable,
+      counts.attention,
+      counts.replacement
+    );
+
+    // Jika seri, pilih kategori yang lebih rendah:
+    // Perlu Diganti > Perlu Diperhatikan > Layak.
+    if (counts.replacement === maxVotes) {
       return {
-        status: "attention",
-        age,
-        reason: `Usia pakai ${age} tahun. Perlu direncanakan peremajaannya.`
+        category: "replacement",
+        counts
+      };
+    }
+
+    if (counts.attention === maxVotes) {
+      return {
+        category: "attention",
+        counts
       };
     }
 
     return {
-      status: "safe",
-      age,
-      reason: ""
+      category: "suitable",
+      counts
     };
   }
 
@@ -467,40 +594,23 @@
 
   function evaluateComputerHardware(row) {
     const components = {
-      ram: evaluateRam(row.ram),
-      storage: evaluateStorage(row.storage),
+      age: evaluateAge(row.tahun),
+      cpu: evaluateCpu(row.cpu),
       core: evaluateCore(row.core),
       thread: evaluateThread(row.thread),
-      age: evaluateAge(row.tahun),
-      cpu: evaluateCpuGeneration(row.cpu)
+      ram: evaluateRam(row.ram),
+      storage: evaluateStorage(row.storage)
     };
 
-    const all = Object.values(components);
+    const majority = determineMajority(components);
 
-    const critical = all.some(item =>
-      item.status === "critical"
-    );
-
-    const attention = all.some(item =>
-      item.status === "attention"
-    );
-
-    let category;
-
-    if (critical) {
-      category = "replacement";
-    } else if (attention) {
-      category = "attention";
-    } else {
-      category = "suitable";
-    }
-
-    const reasons = all
+    const reasons = Object.values(components)
       .filter(item => item.reason)
       .map(item => item.reason);
 
     return {
-      category,
+      category: majority.category,
+      counts: majority.counts,
       age: components.age.age,
       ram: components.ram.value,
       core: components.core.value,
@@ -571,22 +681,16 @@
       if (age === null) return false;
 
       if (filter === "0-8") return age <= 8;
-      if (filter === "9-12") return age >= 9 && age <= 12;
+      if (filter === "9-12") {
+        return age >= 9 && age <= 12;
+      }
       if (filter === "13+") return age >= 13;
 
       return false;
     }
 
     if (key === "ram") {
-      const value = component.value;
-
-      if (value === null) return false;
-
-      if (filter === "critical") return value < 4;
-      if (filter === "attention") return value >= 4 && value <= 7;
-      if (filter === "safe") return value >= 8;
-
-      return false;
+      return component.status === filter;
     }
 
     if (key === "core") {
@@ -594,8 +698,10 @@
 
       if (value === null) return false;
 
-      if (filter === "critical") return value === 1;
-      if (filter === "attention") return value >= 2 && value <= 3;
+      if (filter === "critical") return value <= 1;
+      if (filter === "attention") {
+        return value >= 2 && value <= 3;
+      }
       if (filter === "safe") return value >= 4;
 
       return false;
@@ -607,7 +713,9 @@
       if (value === null) return false;
 
       if (filter === "critical") return value <= 4;
-      if (filter === "attention") return value >= 5 && value <= 11;
+      if (filter === "attention") {
+        return value >= 5 && value <= 11;
+      }
       if (filter === "safe") return value >= 12;
 
       return false;
@@ -754,7 +862,6 @@
           rank(a.history.latestCondition);
       });
 
-    // Hitung seluruh catatan berdasarkan jenis aset.
     const allHistory = state.maintenance.filter(row =>
       assetType(row) === type
     );
@@ -802,8 +909,8 @@
         ${renderSpecField("Processor", row.cpu, "cpu")}
 
         ${renderSpecField(
-          "Generasi CPU",
-          getCpuGenerationLabel(row.cpu),
+          "Kelas Prosesor",
+          cpuClassLabel(row.cpu),
           "cpu"
         )}
 
@@ -898,6 +1005,12 @@
           <summary>Alasan Evaluasi</summary>
 
           <div class="evaluation-reasons">
+            <p>
+              Suara Layak: ${item.counts.suitable},
+              Perlu Diperhatikan: ${item.counts.attention},
+              Perlu Diganti: ${item.counts.replacement}.
+            </p>
+
             ${item.reasons.length
               ? `
                 <ul>
@@ -906,7 +1019,7 @@
                   `).join("")}
                 </ul>
               `
-              : `<p>Seluruh kriteria evaluasi terpenuhi.</p>`
+              : `<p>Seluruh kriteria masuk kategori Layak.</p>`
             }
           </div>
         </details>
@@ -1086,21 +1199,21 @@
         </div>
 
         <ul>
-          <li>Usia pakai 0–8 tahun masuk kategori Layak.</li>
-          <li>Usia pakai 9–12 tahun masuk kategori Perlu Diperhatikan.</li>
-          <li>Usia pakai 13 tahun ke atas masuk kategori Perlu Diganti.</li>
-          <li>RAM di bawah 4 GB kritis; 4–7 GB perhatian; 8 GB atau lebih aman.</li>
-          <li>NVMe aman, SSD perhatian, dan HDD saja kritis.</li>
+          <li>Usia 0–8 tahun Layak; 9–12 tahun Perlu Diperhatikan; 13 tahun ke atas Perlu Diganti.</li>
+          <li>Intel Core i3 dan Ryzen 3 Perlu Diperhatikan.</li>
+          <li>Intel Core i5/i7/i9 dan Ryzen 5/7/9 Layak.</li>
+          <li>Core 1 Perlu Diganti; 2–3 Perlu Diperhatikan; 4 ke atas Layak.</li>
+          <li>Thread 4 ke bawah Perlu Diganti; 5–11 Perlu Diperhatikan; 12 ke atas Layak.</li>
+          <li>RAM di bawah 4 GB Perlu Diganti.</li>
+          <li>DDR3 masuk Perlu Diganti untuk semua kapasitas.</li>
+          <li>DDR4 sampai 8 GB Perlu Diperhatikan; di atas 8 GB Layak.</li>
+          <li>DDR5 4–7 GB Perlu Diperhatikan; 8 GB ke atas Layak.</li>
+          <li>NVMe Layak; SSD Perlu Diperhatikan; HDD saja Perlu Diganti.</li>
           <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti media terbaik: NVMe, SSD, kemudian HDD.</li>
-          <li>Core 1 kritis; 2–3 perhatian; 4 atau lebih aman.</li>
-          <li>Thread 4 atau kurang kritis; 5–11 perhatian; 12 atau lebih aman.</li>
-          <li>Jika ada satu kriteria kritis, hasil akhir menjadi Perlu Diganti.</li>
-          <li>Jika tidak ada kritis tetapi ada perhatian, hasil akhir menjadi Perlu Diperhatikan.</li>
-          <li>Data yang kosong atau tidak dikenali tidak dianggap aman.</li>
-          <li>Generasi Intel Core 1–3 kritis; Gen 4–6 perhatian; Gen 7 ke atas aman.</li>
-          <li>Core i3 Gen 7–10 tetap masuk kategori aman untuk kriteria generasi.</li>
-          <li>Processor selain Intel Core atau generasi yang tidak dapat dikenali diberi status Perlu Diperhatikan.</li>
-          <li>GPU, OS, dan riwayat maintenance tidak menentukan kategori hardware.</li>
+          <li>Hasil akhir mengikuti kategori dengan suara terbanyak dari enam kriteria.</li>
+          <li>Jika terjadi seri, dipilih kategori yang lebih rendah.</li>
+          <li>Data kosong atau tidak dikenali tidak otomatis dianggap Layak.</li>
+          <li>GPU dan OS tidak menentukan kategori hardware.</li>
         </ul>
       </section>
     `;
@@ -1155,37 +1268,36 @@
 
     const ramOptions = [
       { value: "all", label: "Semua RAM" },
-      { value: "critical", label: "Kritis — di bawah 4 GB" },
-      { value: "attention", label: "Perhatian — 4–7 GB" },
-      { value: "safe", label: "Aman — 8 GB ke atas" }
+      { value: "critical", label: "Perlu Diganti" },
+      { value: "attention", label: "Perlu Diperhatikan" },
+      { value: "safe", label: "Layak" }
     ];
 
     const cpuOptions = [
-      { value: "all", label: "Semua Generasi CPU" },
-      { value: "critical", label: "Kritis — Gen 1–3" },
-      { value: "attention", label: "Perhatian — Gen 4–6 / tidak diketahui" },
-      { value: "safe", label: "Aman — Gen 7 ke atas" }
+      { value: "all", label: "Semua Kelas Prosesor" },
+      { value: "attention", label: "i3 / Ryzen 3" },
+      { value: "safe", label: "i5 / i7 / i9 / Ryzen 5 / 7 / 9" }
     ];
 
     const storageOptions = [
       { value: "all", label: "Semua Storage" },
-      { value: "critical", label: "Kritis — HDD" },
-      { value: "attention", label: "Perhatian — SSD" },
-      { value: "safe", label: "Aman — NVMe" }
+      { value: "critical", label: "HDD saja" },
+      { value: "attention", label: "SSD" },
+      { value: "safe", label: "NVMe" }
     ];
 
     const coreOptions = [
       { value: "all", label: "Semua Core" },
-      { value: "critical", label: "Kritis — 1 core" },
-      { value: "attention", label: "Perhatian — 2–3 core" },
-      { value: "safe", label: "Aman — 4 core ke atas" }
+      { value: "critical", label: "1 core" },
+      { value: "attention", label: "2–3 core" },
+      { value: "safe", label: "4 core ke atas" }
     ];
 
     const threadOptions = [
       { value: "all", label: "Semua Thread" },
-      { value: "critical", label: "Kritis — 4 ke bawah" },
-      { value: "attention", label: "Perhatian — 5–11" },
-      { value: "safe", label: "Aman — 12 ke atas" }
+      { value: "critical", label: "4 ke bawah" },
+      { value: "attention", label: "5–11" },
+      { value: "safe", label: "12 ke atas" }
     ];
 
     return `
@@ -1205,7 +1317,7 @@
           ${renderSelect("Storage", "storage", storageOptions)}
           ${renderSelect("Core", "core", coreOptions)}
           ${renderSelect("Thread", "thread", threadOptions)}
-          ${renderSelect("Generasi Intel Core", "cpu", cpuOptions)}
+          ${renderSelect("Kelas Prosesor", "cpu", cpuOptions)}
         </div>
 
         <div class="inventory-form-footer">
