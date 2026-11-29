@@ -6,47 +6,7 @@
    - Riwayat maintenance: Admin saja.
    - Tidak mengubah database.
    - Data baru dievaluasi setelah tombol Proses Evaluasi ditekan.
-
-   KRITERIA KOMPUTER
-
-   Usia Pakai:
-     0–8 tahun  : LAYAK
-     9–12 tahun : PERLU DIPERHATIKAN
-     13+ tahun  : PERLU DIGANTI
-
-   RAM:
-     < 4 GB     : Kritis
-     4–7 GB     : Perhatian
-     >= 8 GB    : Aman
-
-   Storage:
-     HDD saja   : Kritis
-     SSD        : Perhatian
-     NVMe       : Aman
-     Prioritas  : NVMe > SSD > HDD
-
-   Core:
-     1          : Kritis
-     2–3        : Perhatian
-     >= 4       : Aman
-
-   Thread:
-     <= 4       : Kritis
-     5–11       : Perhatian
-     >= 12      : Aman
-
-   Generasi Intel Core:
-     Gen 1–3    : Kritis
-     Gen 4–6    : Perhatian
-     Gen 7+     : Aman
-
-   PRIORITAS HASIL:
-     Ada kritis    : PERLU DIGANTI
-     Ada perhatian : PERLU DIPERHATIKAN
-     Semua aman    : LAYAK
-
-   Filter komponen menggunakan logika AND.
-   Ringkasan kategori selalu menghitung seluruh komputer.
+   - Menggunakan CSS dan ikon bawaan TechOps UI.
    ========================================================= */
 
 (function () {
@@ -63,12 +23,10 @@
     computers: [],
     printers: [],
     maintenance: [],
-
     view: "hardware",
     loading: false,
     loaded: false,
     processed: false,
-
     lastUpdated: null,
 
     filters: {
@@ -149,9 +107,12 @@
   }
 
   function isAdmin() {
+    const api = window.TechOpsAPI;
+
     return Boolean(
-      window.TechOpsAPI &&
-      window.TechOpsAPI.isAuthenticated()
+      api &&
+      typeof api.isAuthenticated === "function" &&
+      api.isAuthenticated()
     );
   }
 
@@ -179,39 +140,9 @@
   function formatDate(value) {
     if (!value) return "-";
 
-    let date;
+    const date = parseDate(value);
 
-    if (value instanceof Date) {
-      date = value;
-    } else {
-      const text = String(value).trim();
-
-      let match = text.match(
-        /^(\d{4})-(\d{1,2})-(\d{1,2})/
-      );
-
-      if (match) {
-        date = new Date(
-          Number(match[1]),
-          Number(match[2]) - 1,
-          Number(match[3])
-        );
-      } else {
-        match = text.match(
-          /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/
-        );
-
-        if (!match) return "-";
-
-        date = new Date(
-          Number(match[3]),
-          Number(match[2]) - 1,
-          Number(match[1])
-        );
-      }
-    }
-
-    if (isNaN(date.getTime())) return "-";
+    if (!date) return "-";
 
     return new Intl.DateTimeFormat("id-ID", {
       day: "2-digit",
@@ -305,19 +236,13 @@
   }
 
   // =======================================================
-  // EVALUASI GENERASI INTEL CORE
+  // GENERASI INTEL CORE
   // =======================================================
 
   function getIntelGeneration(value) {
     const cpu = String(value ?? "").toUpperCase();
 
     if (!cpu.trim()) return null;
-
-    // Contoh:
-    // i3-7100  = Gen 7
-    // i5-10400 = Gen 10
-    // i5-12400 = Gen 12
-    // i7-14700 = Gen 14
 
     const match = cpu.match(
       /\bI[3579]\s*[- ]?\s*(\d{4,5})\b/
@@ -391,9 +316,9 @@
       };
     }
 
-    // Media terbaik menjadi acuan.
-    // HDD tambahan tidak membuat status menjadi kritis
-    // apabila tersedia SSD atau NVMe.
+    // Prioritas media: NVMe > SSD > HDD.
+    // HDD tambahan tidak membuat hasil kritis
+    // jika perangkat memiliki SSD atau NVMe.
 
     if (/\bnvme\b/.test(storage)) {
       return {
@@ -541,20 +466,13 @@
   // =======================================================
 
   function evaluateComputerHardware(row) {
-    const ram = evaluateRam(row.ram);
-    const storage = evaluateStorage(row.storage);
-    const core = evaluateCore(row.core);
-    const thread = evaluateThread(row.thread);
-    const age = evaluateAge(row.tahun);
-    const cpu = evaluateCpuGeneration(row.cpu);
-
     const components = {
-      ram,
-      storage,
-      core,
-      thread,
-      age,
-      cpu
+      ram: evaluateRam(row.ram),
+      storage: evaluateStorage(row.storage),
+      core: evaluateCore(row.core),
+      thread: evaluateThread(row.thread),
+      age: evaluateAge(row.tahun),
+      cpu: evaluateCpuGeneration(row.cpu)
     };
 
     const all = Object.values(components);
@@ -583,10 +501,10 @@
 
     return {
       category,
-      age: age.age,
-      ram: ram.value,
-      core: core.value,
-      thread: thread.value,
+      age: components.age.age,
+      ram: components.ram.value,
+      core: components.core.value,
+      thread: components.thread.value,
       components,
       reasons
     };
@@ -712,6 +630,7 @@
       return false;
     }
 
+    // Semua filter komponen menggunakan logika AND.
     return (
       matchesComponentFilter(item, "age", filters.age) &&
       matchesComponentFilter(item, "ram", filters.ram) &&
@@ -723,13 +642,12 @@
   }
 
   function getFilteredComputers() {
-    const evaluated = getHardwareRecommendations().all;
-
-    return evaluated
+    return getHardwareRecommendations().all
       .filter(matchesAllFilters)
       .sort(sortHardware);
   }
-     // =======================================================
+
+  // =======================================================
   // MAINTENANCE
   // =======================================================
 
@@ -836,9 +754,22 @@
           rank(a.history.latestCondition);
       });
 
+    // Hitung seluruh catatan berdasarkan jenis aset.
+    const allHistory = state.maintenance.filter(row =>
+      assetType(row) === type
+    );
+
     return {
       withRepair,
-      needsReview
+      needsReview,
+
+      totalRepair: allHistory.filter(row =>
+        activityType(row) === "perbaikan"
+      ).length,
+
+      totalMaintenance: allHistory.filter(row =>
+        activityType(row) === "perawatan"
+      ).length
     };
   }
 
@@ -854,55 +785,27 @@
 
   function renderSpecField(name, value, iconName) {
     return `
-      <div style="
-        display:flex;
-        align-items:flex-start;
-        gap:8px;
-        min-width:0;
-        padding:9px 10px;
-        border:1px solid var(--border);
-        border-radius:10px;
-        background:rgba(255,255,255,.025);
-      ">
-        <span style="flex:0 0 18px;margin-top:1px;">
+      <div class="inventory-detail-item">
+        <div class="evaluation-spec-heading">
           ${icon(iconName)}
-        </span>
-
-        <div style="min-width:0;flex:1;">
-          <small style="
-            display:block;
-            margin-bottom:3px;
-            color:var(--text-muted);
-            font-size:10px;
-          ">
-            ${esc(name)}
-          </small>
-
-          <strong style="
-            display:block;
-            color:var(--text-main);
-            font-size:12px;
-            font-weight:600;
-            line-height:1.5;
-            overflow-wrap:anywhere;
-          ">
-            ${esc(value || "-")}
-          </strong>
+          <small>${esc(name)}</small>
         </div>
+
+        <strong>${esc(value || "-")}</strong>
       </div>
     `;
   }
 
   function computerSpecification(row, age) {
     return `
-      <div style="
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:8px;
-        margin-top:13px;
-      ">
+      <div class="inventory-detail-grid">
         ${renderSpecField("Processor", row.cpu, "cpu")}
-        ${renderSpecField("Generasi CPU", getCpuGenerationLabel(row.cpu), "cpu")}
+
+        ${renderSpecField(
+          "Generasi CPU",
+          getCpuGenerationLabel(row.cpu),
+          "cpu"
+        )}
 
         ${renderSpecField(
           "Core / Thread",
@@ -917,7 +820,7 @@
         ${renderSpecField(
           "Usia Pakai",
           formatAge(age),
-          "calendar"
+          "tahun"
         )}
       </div>
     `;
@@ -925,12 +828,7 @@
 
   function printerSpecification(row) {
     return `
-      <div style="
-        display:grid;
-        grid-template-columns:repeat(2,minmax(0,1fr));
-        gap:8px;
-        margin-top:13px;
-      ">
+      <div class="inventory-detail-grid">
         ${renderSpecField("Model", row.model, "model")}
         ${renderSpecField("Merek", row.merek, "merek")}
         ${renderSpecField("Jenis Tinta", row.tinta, "tinta")}
@@ -951,20 +849,12 @@
     }[category] || "-";
   }
 
-  function categoryColor(category) {
+  function categoryClass(category) {
     return {
-      replacement: "var(--red)",
-      attention: "var(--yellow)",
-      suitable: "var(--green)"
-    }[category] || "var(--text-muted)";
-  }
-
-  function categoryBackground(category) {
-    return {
-      replacement: "rgba(240,100,100,.10)",
-      attention: "rgba(242,189,75,.10)",
-      suitable: "rgba(80,190,120,.10)"
-    }[category] || "transparent";
+      replacement: "evaluation-replacement",
+      attention: "evaluation-attention",
+      suitable: "evaluation-suitable"
+    }[category] || "";
   }
 
   // =======================================================
@@ -975,116 +865,48 @@
     const row = item.row;
     const category = item.category;
 
-    const color = categoryColor(category);
-    const background = categoryBackground(category);
-
     return `
-      <article
-        class="glass-card evaluation-device-card"
-        style="min-width:0;overflow:hidden;"
-      >
-        <div style="
-          display:flex;
-          align-items:center;
-          justify-content:space-between;
-          flex-wrap:wrap;
-          gap:8px;
-        ">
-          <span style="
-            color:var(--blue-light);
-            font-size:11px;
-            font-weight:700;
-          ">
+      <article class="glass-card evaluation-device-card">
+        <div class="evaluation-card-top">
+          <span class="evaluation-number">
             PRIORITAS ${index + 1}
           </span>
 
-          <span style="
-            display:inline-flex;
-            align-items:center;
-            justify-content:center;
-            max-width:100%;
-            padding:6px 10px;
-            border:1px solid ${color};
-            border-radius:20px;
-            background:${background};
-            color:${color};
-            font-size:10px;
-            font-weight:700;
-            line-height:1.4;
-            text-align:center;
-          ">
+          <span class="evaluation-badge ${categoryClass(category)}">
             ${categoryLabel(category)}
           </span>
         </div>
 
-        <div style="min-width:0;margin-top:10px;">
-          <h4 style="
-            margin:0;
-            color:var(--text-main);
-            font-size:14px;
-            line-height:1.5;
-            overflow-wrap:anywhere;
-          ">
-            ${esc(deviceName(row, "computers"))}
-          </h4>
+        <div class="evaluation-device-heading">
+          <div>
+            <h4>${esc(deviceName(row, "computers"))}</h4>
 
-          <div style="
-            display:flex;
-            align-items:flex-start;
-            gap:5px;
-            margin-top:5px;
-            color:var(--green);
-            font-size:11px;
-            line-height:1.5;
-          ">
-            ${icon("pengguna")}
-            <span style="min-width:0;overflow-wrap:anywhere;">
+            <p class="evaluation-user">
+              ${icon("pengguna")}
               ${esc(row.pengguna || "Pengguna belum tercatat")}
-            </span>
-          </div>
+            </p>
 
-          <small style="
-            display:block;
-            margin-top:5px;
-            color:var(--text-muted);
-            font-size:10px;
-            overflow-wrap:anywhere;
-          ">
-            Serial: ${esc(row.serial || "Tidak tersedia")}
-          </small>
+            <small>
+              Serial: ${esc(row.serial || "Tidak tersedia")}
+            </small>
+          </div>
         </div>
 
         ${computerSpecification(row, item.age)}
 
-        <details class="evaluation-detail" style="margin-top:12px;">
-          <summary style="
-            padding:10px;
-            border:1px solid var(--border);
-            border-radius:9px;
-            background:rgba(255,255,255,.025);
-            color:var(--text-secondary);
-            font-size:12px;
-            font-weight:600;
-            cursor:pointer;
-          ">
-            Alasan Evaluasi
-          </summary>
+        <details class="evaluation-detail">
+          <summary>Alasan Evaluasi</summary>
 
-          <div style="
-            padding:10px 4px 2px;
-            color:var(--text-secondary);
-            font-size:12px;
-            line-height:1.7;
-          ">
+          <div class="evaluation-reasons">
             ${item.reasons.length
-              ? `<ul style="padding-left:18px;margin:0;">
+              ? `
+                <ul>
                   ${item.reasons.map(reason => `
-                    <li style="margin-bottom:6px;overflow-wrap:anywhere;">
-                      ${esc(reason)}
-                    </li>
+                    <li>${esc(reason)}</li>
                   `).join("")}
-                </ul>`
-              : `<p style="margin:0;">Seluruh kriteria evaluasi terpenuhi.</p>`
+                </ul>
+              `
+              : `<p>Seluruh kriteria evaluasi terpenuhi.</p>`
             }
           </div>
         </details>
@@ -1098,56 +920,24 @@
 
   function renderPrinterCard(row, index) {
     return `
-      <article
-        class="glass-card evaluation-device-card"
-        style="min-width:0;overflow:hidden;"
-      >
-        <div style="
-          display:flex;
-          align-items:center;
-          gap:10px;
-          min-width:0;
-        ">
-          <div class="stat-icon teal" style="flex:0 0 38px;">
+      <article class="glass-card evaluation-device-card">
+        <div class="evaluation-device-heading">
+          <div class="stat-icon teal">
             ${icon("printer")}
           </div>
 
-          <div style="min-width:0;flex:1;">
-            <small style="
-              color:var(--blue-light);
-              font-size:10px;
-              font-weight:700;
-            ">
+          <div>
+            <span class="evaluation-number">
               PRINTER ${index + 1}
-            </small>
+            </span>
 
-            <h4 style="
-              margin-top:3px;
-              color:var(--text-main);
-              font-size:14px;
-              line-height:1.5;
-              overflow-wrap:anywhere;
-            ">
-              ${esc(row.unit || "Unit tidak tercatat")}
-            </h4>
+            <h4>${esc(row.unit || "Unit tidak tercatat")}</h4>
 
-            <small style="
-              display:block;
-              margin-top:4px;
-              color:var(--text-muted);
-              font-size:11px;
-              overflow-wrap:anywhere;
-            ">
+            <small>
               Model: ${esc(row.model || "Tidak tersedia")}
             </small>
 
-            <small style="
-              display:block;
-              margin-top:3px;
-              color:var(--text-muted);
-              font-size:10px;
-              overflow-wrap:anywhere;
-            ">
+            <small>
               Serial: ${esc(row.serial || "Tidak tersedia")}
             </small>
           </div>
@@ -1223,7 +1013,7 @@
 
     return `
       <section class="evaluation-category">
-        <div class="evaluation-category-heading">
+        <div class="section-heading">
           <div>
             <h3>Hasil Evaluasi Komputer</h3>
             <p>
@@ -1241,7 +1031,7 @@
               renderHardwareCard(item, index)
             ).join("")
           : `
-            <div class="glass-card evaluation-empty">
+            <div class="empty-state">
               Tidak ada komputer yang sesuai dengan filter tersebut.
             </div>
           `
@@ -1257,7 +1047,7 @@
   function renderPrinterResults() {
     return `
       <section class="evaluation-category">
-        <div class="evaluation-category-heading">
+        <div class="section-heading">
           <div>
             <h3>Daftar Printer</h3>
             <p>
@@ -1275,22 +1065,25 @@
               renderPrinterCard(row, index)
             ).join("")
           : `
-            <div class="glass-card evaluation-empty">
+            <div class="empty-state">
               Belum ada data printer.
             </div>
           `
         }
       </section>
     `;
-       }
-     // =======================================================
+  }
+
+  // =======================================================
   // CATATAN KRITERIA
   // =======================================================
 
   function renderEvaluationNotes() {
     return `
       <section class="glass-card evaluation-notes">
-        <h3>Dasar Evaluasi Hardware</h3>
+        <div class="card-heading">
+          <h3>Dasar Evaluasi Hardware</h3>
+        </div>
 
         <ul>
           <li>Usia pakai 0–8 tahun masuk kategori Layak.</li>
@@ -1304,7 +1097,8 @@
           <li>Jika ada satu kriteria kritis, hasil akhir menjadi Perlu Diganti.</li>
           <li>Jika tidak ada kritis tetapi ada perhatian, hasil akhir menjadi Perlu Diperhatikan.</li>
           <li>Data yang kosong atau tidak dikenali tidak dianggap aman.</li>
-          <li>Generasi Intel Core 1–3 kritis; Gen 4–6 perhatian; Gen 7 ke atas aman. Core i3 Gen 7–10 tetap masuk kategori aman untuk kriteria generasi.</li>
+          <li>Generasi Intel Core 1–3 kritis; Gen 4–6 perhatian; Gen 7 ke atas aman.</li>
+          <li>Core i3 Gen 7–10 tetap masuk kategori aman untuk kriteria generasi.</li>
           <li>Processor selain Intel Core atau generasi yang tidak dapat dikenali diberi status Perlu Diperhatikan.</li>
           <li>GPU, OS, dan riwayat maintenance tidak menentukan kategori hardware.</li>
         </ul>
@@ -1318,35 +1112,19 @@
 
   function renderSelect(label, key, options) {
     return `
-      <label style="
-        display:block;
-        min-width:0;
-      ">
-        <span style="
-          display:block;
-          margin-bottom:6px;
-          color:var(--text-secondary);
-          font-size:12px;
-          font-weight:600;
-        ">
-          ${label}
-        </span>
+      <label class="inventory-form-field">
+        <span>${esc(label)}</span>
 
         <select
           class="inventory-input"
           data-evaluation-filter="${key}"
-          style="
-            width:100%;
-            min-width:0;
-            min-height:42px;
-          "
         >
           ${options.map(option => `
             <option
               value="${option.value}"
               ${state.filters[key] === option.value ? "selected" : ""}
             >
-              ${option.label}
+              ${esc(option.label)}
             </option>
           `).join("")}
         </select>
@@ -1411,36 +1189,15 @@
     ];
 
     return `
-      <section class="glass-card" style="margin-bottom:16px;">
-        <div style="
-          display:flex;
-          align-items:flex-start;
-          justify-content:space-between;
-          flex-wrap:wrap;
-          gap:10px;
-        ">
-          <div>
-            <h3 style="margin:0;">
-              Kriteria Evaluasi
-            </h3>
-
-            <p style="
-              margin:5px 0 0;
-              color:var(--text-muted);
-              font-size:12px;
-              line-height:1.5;
-            ">
-              Pilih kriteria terlebih dahulu. Data baru diproses setelah tombol Proses Evaluasi ditekan.
-            </p>
-          </div>
+      <section class="glass-card evaluation-filter-panel">
+        <div class="card-heading">
+          <h3>Kriteria Evaluasi</h3>
+          <p>
+            Pilih kriteria terlebih dahulu. Data baru diproses setelah tombol Proses Evaluasi ditekan.
+          </p>
         </div>
 
-        <div style="
-          display:grid;
-          grid-template-columns:repeat(auto-fit,minmax(190px,1fr));
-          gap:12px;
-          margin-top:17px;
-        ">
+        <div class="inventory-form-grid">
           ${renderSelect("Jenis Perangkat", "type", typeOptions)}
           ${renderSelect("Kategori Hasil", "category", categoryOptions)}
           ${renderSelect("Usia Pakai", "age", ageOptions)}
@@ -1451,12 +1208,7 @@
           ${renderSelect("Generasi Intel Core", "cpu", cpuOptions)}
         </div>
 
-        <div style="
-          display:flex;
-          flex-wrap:wrap;
-          gap:8px;
-          margin-top:18px;
-        ">
+        <div class="inventory-form-footer">
           <button
             type="button"
             class="inventory-button"
@@ -1469,7 +1221,6 @@
             type="button"
             class="inventory-button inventory-primary"
             id="evaluationProcess"
-            style="flex:1 1 180px;"
           >
             ${icon("check")} Proses Evaluasi
           </button>
@@ -1580,7 +1331,7 @@
   function renderRepairCategory(title, description, items, type) {
     return `
       <section class="evaluation-category">
-        <div class="evaluation-category-heading">
+        <div class="section-heading">
           <div>
             <h3>${title}</h3>
             <p>${description}</p>
@@ -1596,7 +1347,7 @@
               renderRepairCard(item, index, type)
             ).join("")
           : `
-            <div class="glass-card evaluation-empty">
+            <div class="empty-state">
               Tidak ada data yang sesuai.
             </div>
           `
@@ -1609,24 +1360,16 @@
     if (!isAdmin()) {
       return `
         <section class="glass-card">
-          <h3>Akses Admin diperlukan</h3>
-          <p>Riwayat maintenance hanya tersedia untuk Admin.</p>
+          <div class="card-heading">
+            <h3>Akses Admin diperlukan</h3>
+            <p>Riwayat maintenance hanya tersedia untuk Admin.</p>
+          </div>
         </section>
       `;
     }
 
     const isComputer = type === "computers";
     const result = getRepairRecommendations(type);
-
-    const totalRepair = result.withRepair.reduce(
-      (total, item) => total + item.history.repair,
-      0
-    );
-
-    const totalMaintenance = result.withRepair.reduce(
-      (total, item) => total + item.history.maintenance,
-      0
-    );
 
     return `
       <div class="dashboard-grid">
@@ -1648,7 +1391,7 @@
 
           <div class="stat-info">
             <span>Total Perbaikan Tercatat</span>
-            <strong>${totalRepair}</strong>
+            <strong>${result.totalRepair}</strong>
           </div>
         </article>
 
@@ -1659,7 +1402,7 @@
 
           <div class="stat-info">
             <span>Total Perawatan Tercatat</span>
-            <strong>${totalMaintenance}</strong>
+            <strong>${result.totalMaintenance}</strong>
           </div>
         </article>
       </div>
@@ -1679,7 +1422,9 @@
       )}
 
       <section class="glass-card evaluation-notes">
-        <h3>Catatan Riwayat Maintenance</h3>
+        <div class="card-heading">
+          <h3>Catatan Riwayat Maintenance</h3>
+        </div>
 
         <ul>
           <li>Jumlah Perbaikan dan Perawatan dihitung secara terpisah.</li>
@@ -1696,8 +1441,10 @@
     if (!isAdmin()) {
       return `
         <section class="glass-card">
-          <h3>Akses Admin diperlukan</h3>
-          <p>Riwayat maintenance hanya tersedia untuk Admin.</p>
+          <div class="card-heading">
+            <h3>Akses Admin diperlukan</h3>
+            <p>Riwayat maintenance hanya tersedia untuk Admin.</p>
+          </div>
         </section>
       `;
     }
@@ -1713,7 +1460,8 @@
 
     return renderRepairPageForType(type);
   }
-     // =======================================================
+
+  // =======================================================
   // HASIL EVALUASI
   // =======================================================
 
@@ -1749,24 +1497,14 @@
 
     if (!state.processed) {
       return `
-        <section class="glass-card evaluation-empty" style="
-          padding:24px;
-          text-align:center;
-        ">
-          <div style="font-size:28px;margin-bottom:8px;">
+        <section class="page-placeholder evaluation-empty">
+          <div class="placeholder-icon">
             ${icon("monitor")}
           </div>
 
-          <strong style="display:block;">
-            Evaluasi Belum Diproses
-          </strong>
+          <strong>Evaluasi Belum Diproses</strong>
 
-          <p style="
-            margin:7px 0 0;
-            color:var(--text-muted);
-            font-size:12px;
-            line-height:1.6;
-          ">
+          <p>
             Pilih kriteria evaluasi, kemudian tekan tombol
             Proses Evaluasi untuk menampilkan hasil.
           </p>
@@ -1812,28 +1550,15 @@
         </div>
 
         ${isAdmin() ? `
-          <section class="glass-card" style="
-            display:flex;
-            align-items:center;
-            justify-content:space-between;
-            flex-wrap:wrap;
-            gap:10px;
-          ">
-            <div>
-              <strong style="font-size:13px;">
-                Tampilan Evaluasi
-              </strong>
-
-              <p style="
-                margin:4px 0 0;
-                color:var(--text-muted);
-                font-size:11px;
-              ">
+          <section class="glass-card evaluation-view-panel">
+            <div class="card-heading">
+              <h3>Tampilan Evaluasi</h3>
+              <p>
                 Pilih evaluasi hardware atau riwayat maintenance.
               </p>
             </div>
 
-            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <div class="evaluation-view-actions">
               <button
                 type="button"
                 class="inventory-button ${state.view === "hardware" ? "inventory-primary" : ""}"
@@ -1857,20 +1582,12 @@
           ? renderFilterPanel()
           : `
             <section class="glass-card">
-              <label style="display:block;">
-                <span style="
-                  display:block;
-                  margin-bottom:6px;
-                  font-size:12px;
-                  font-weight:600;
-                ">
-                  Jenis Perangkat
-                </span>
+              <label class="inventory-form-field">
+                <span>Jenis Perangkat</span>
 
                 <select
                   class="inventory-input"
                   id="repairDeviceType"
-                  style="width:100%;max-width:300px;"
                 >
                   <option value="all" ${state.filters.type === "all" ? "selected" : ""}>Semua Perangkat</option>
                   <option value="computers" ${state.filters.type === "computers" ? "selected" : ""}>Komputer</option>
@@ -1923,13 +1640,10 @@
 
         if (results) {
           results.innerHTML = `
-            <section class="glass-card evaluation-empty" style="
-              padding:24px;
-              text-align:center;
-            ">
+            <div class="empty-state">
               Pilihan berubah. Tekan Proses Evaluasi untuk
               menampilkan hasil terbaru.
-            </section>
+            </div>
           `;
         }
       });
@@ -2005,6 +1719,10 @@
     const getData = admin
       ? api.get.bind(api)
       : api.getPublic.bind(api);
+
+    if (!admin && typeof api.getPublic !== "function") {
+      throw new Error("API publik tidak tersedia.");
+    }
 
     const results = await Promise.all([
       getData("computers.list", {
