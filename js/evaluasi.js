@@ -1,4 +1,3 @@
-
 /* =========================================================
    GOJAK TECHOPS — EVALUASI PERANGKAT
    Evaluasi Hardware dan Riwayat Perbaikan
@@ -12,13 +11,15 @@
 
    Kriteria komputer:
    RAM:
-     <= 8 GB       : Kritis
-     > 8 - 12 GB   : Perhatian
+     < 8 GB        : Kritis
+     8 - 12 GB     : Perhatian
      > 12 GB       : Aman
 
    Storage:
-     HDD           : Kritis
-     SSD / NVMe    : Aman
+     HDD saja      : Kritis
+     SSD            : Perhatian
+     NVMe           : Aman
+     Multi-drive    : Prioritas NVMe > SSD > HDD
 
    Core:
      <= 2          : Kritis
@@ -31,8 +32,8 @@
      >= 12         : Aman
 
    Usia:
-     0 - 5 tahun   : Normal
-     6 - 9 tahun   : Perhatian
+     0 - 6 tahun   : Aman
+     7 - 9 tahun   : Perhatian
      >= 10 tahun   : Perlu penggantian
 
    Prioritas:
@@ -347,7 +348,7 @@
       };
     }
 
-    if (ram <= 8) {
+    if (ram < 8) {
       return {
         status: "critical",
         value: ram,
@@ -380,17 +381,26 @@
       };
     }
 
-    if (/\bhdd\b|hard.?disk/.test(storage)) {
+    // Prioritas media penyimpanan: NVMe > SSD > HDD.
+    // HDD tambahan tidak membuat status kritis jika tersedia SSD/NVMe.
+    if (/\bnvme\b/.test(storage)) {
       return {
-        status: "critical",
-        reason: "Media penyimpanan masih menggunakan HDD."
+        status: "safe",
+        reason: "Tersedia NVMe; media ini menjadi acuan penilaian storage."
       };
     }
 
-    if (/\bssd\b|nvme|solid.?state/.test(storage)) {
+    if (/\bssd\b|solid.?state/.test(storage)) {
       return {
-        status: "safe",
-        reason: ""
+        status: "attention",
+        reason: "Storage menggunakan SSD. Masih layak, tetapi belum masuk kategori NVMe."
+      };
+    }
+
+    if (/\bhdd\b|hard.?disk/.test(storage)) {
+      return {
+        status: "critical",
+        reason: "Storage hanya terdeteksi HDD tanpa SSD atau NVMe."
       };
     }
 
@@ -1257,13 +1267,12 @@ function evaluateAge(year) {
         <h3>Dasar Evaluasi Hardware</h3>
 
         <ul>
-          <li>RAM 8 GB atau kurang masuk kategori kritis.</li>
-          <li>RAM di atas 8 GB sampai 12 GB masuk kategori perhatian.</li>
-          <li>RAM di atas 12 GB masuk kategori aman.</li>
-          <li>HDD masuk kategori kritis; SSD dan NVMe masuk kategori aman.</li>
+          <li>RAM di bawah 8 GB masuk kategori kritis; 8–12 GB perhatian; di atas 12 GB aman.</li>
+          <li>NVMe masuk kategori aman, SSD kategori perhatian, dan HDD saja kategori kritis.</li>
+          <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti prioritas NVMe, kemudian SSD, kemudian HDD.</li>
           <li>Core 2 atau kurang kritis, 3–5 perhatian, dan 6 atau lebih aman.</li>
           <li>Thread 4 atau kurang kritis, 5–11 perhatian, dan 12 atau lebih aman.</li>
-          <li>Usia 0–5 tahun normal, 6–9 tahun perhatian, dan 10 tahun ke atas perlu penggantian.</li>
+          <li>Usia 0–6 tahun aman, 7–9 tahun perhatian, dan 10 tahun ke atas perlu penggantian.</li>
           <li>Tahun pengadaan ditampilkan dan dipakai untuk menghitung usia perangkat.</li>
           <li>Processor, GPU, dan sistem operasi tidak menjadi penentu kategori dalam kriteria ini.</li>
           <li>Riwayat Perbaikan dan Perawatan tidak memengaruhi evaluasi hardware.</li>
