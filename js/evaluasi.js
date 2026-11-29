@@ -602,19 +602,58 @@
       storage: evaluateStorage(row.storage)
     };
 
+    // Hasil awal berdasarkan suara terbanyak enam kriteria.
     const majority = determineMajority(components);
+
+    // -------------------------------------------------------
+    // PENGECUALIAN PLATFORM LAMA
+    //
+    // Jika seluruh kondisi berikut terpenuhi:
+    // 1. Usia perangkat minimal 9 tahun.
+    // 2. Prosesor Intel Core i3 atau AMD Ryzen 3.
+    // 3. Jumlah core maksimal 2.
+    // 4. RAM menggunakan DDR3.
+    //
+    // Maka hasil akhir otomatis Perlu Diganti.
+    // -------------------------------------------------------
+
+    const age = components.age.age;
+    const cpuClass = components.cpu.cpuClass;
+    const core = components.core.value;
+    const ramType = components.ram.ddr;
+
+    const platformNotUpgradeable =
+      age !== null &&
+      age >= 9 &&
+      cpuClass === 3 &&
+      core !== null &&
+      core <= 2 &&
+      ramType === "DDR3";
+
+    const finalCategory = platformNotUpgradeable
+      ? "replacement"
+      : majority.category;
 
     const reasons = Object.values(components)
       .filter(item => item.reason)
       .map(item => item.reason);
 
+    if (platformNotUpgradeable) {
+      reasons.unshift(
+        "Platform sudah tidak layak di-upgrade: usia minimal 9 tahun, " +
+        "prosesor Core i3 atau Ryzen 3, maksimal 2 Core, dan RAM DDR3. " +
+        "Peningkatan kemampuan membutuhkan penggantian komponen utama."
+      );
+    }
+
     return {
-      category: majority.category,
+      category: finalCategory,
       counts: majority.counts,
       age: components.age.age,
       ram: components.ram.value,
       core: components.core.value,
       thread: components.thread.value,
+      platformNotUpgradeable,
       components,
       reasons
     };
@@ -1212,6 +1251,7 @@
           <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti media terbaik: NVMe, SSD, kemudian HDD.</li>
           <li>Hasil akhir mengikuti kategori dengan suara terbanyak dari enam kriteria.</li>
           <li>Jika terjadi seri, dipilih kategori yang lebih rendah.</li>
+          <li>Jika usia minimal 9 tahun, prosesor Core i3 atau Ryzen 3, maksimal 2 Core, dan RAM DDR3, hasil akhir otomatis Perlu Diganti karena platform sudah tidak layak di-upgrade.</li>
           <li>Data kosong atau tidak dikenali tidak otomatis dianggap Layak.</li>
           <li>GPU dan OS tidak menentukan kategori hardware.</li>
         </ul>
