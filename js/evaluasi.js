@@ -1,4 +1,3 @@
-
 /* =========================================================
    GOJAK TECHOPS — EVALUASI PERANGKAT
    Evaluasi Hardware dan Riwayat Maintenance
@@ -16,9 +15,9 @@
      13+ tahun  : PERLU DIGANTI
 
    RAM:
-     < 8 GB     : Kritis
-     8–12 GB    : Perhatian
-     > 12 GB    : Aman
+     < 4 GB     : Kritis
+     4–7 GB     : Perhatian
+     >= 8 GB    : Aman
 
    Storage:
      HDD saja   : Kritis
@@ -27,14 +26,19 @@
      Prioritas  : NVMe > SSD > HDD
 
    Core:
-     <= 2       : Kritis
-     3–5        : Perhatian
-     >= 6       : Aman
+     1          : Kritis
+     2–3        : Perhatian
+     >= 4       : Aman
 
    Thread:
      <= 4       : Kritis
      5–11       : Perhatian
      >= 12      : Aman
+
+   Generasi Intel Core:
+     Gen 1–3    : Kritis
+     Gen 4–6    : Perhatian
+     Gen 7+     : Aman
 
    PRIORITAS HASIL:
      Ada kritis    : PERLU DIGANTI
@@ -74,7 +78,8 @@
       ram: "all",
       storage: "all",
       core: "all",
-      thread: "all"
+      thread: "all",
+      cpu: "all"
     }
   };
 
@@ -276,7 +281,7 @@
       };
     }
 
-    if (ram < 8) {
+    if (ram < 4) {
       return {
         status: "critical",
         value: ram,
@@ -284,7 +289,7 @@
       };
     }
 
-    if (ram <= 12) {
+    if (ram <= 7) {
       return {
         status: "attention",
         value: ram,
@@ -295,6 +300,79 @@
     return {
       status: "safe",
       value: ram,
+      reason: ""
+    };
+  }
+
+  // =======================================================
+  // EVALUASI GENERASI INTEL CORE
+  // =======================================================
+
+  function getIntelGeneration(value) {
+    const cpu = String(value ?? "").toUpperCase();
+
+    if (!cpu.trim()) return null;
+
+    // Contoh:
+    // i3-7100  = Gen 7
+    // i5-10400 = Gen 10
+    // i5-12400 = Gen 12
+    // i7-14700 = Gen 14
+
+    const match = cpu.match(
+      /\bI[3579]\s*[- ]?\s*(\d{4,5})\b/
+    );
+
+    if (!match) return null;
+
+    const model = match[1];
+
+    return model.length === 4
+      ? Number(model[0])
+      : Number(model.slice(0, 2));
+  }
+
+  function getCpuGenerationLabel(value) {
+    const generation = getIntelGeneration(value);
+
+    return generation === null
+      ? "Tidak teridentifikasi"
+      : `Intel Core Gen ${generation}`;
+  }
+
+  function evaluateCpuGeneration(value) {
+    const cpu = String(value ?? "").trim();
+    const generation = getIntelGeneration(cpu);
+
+    if (!cpu || generation === null) {
+      return {
+        status: "attention",
+        generation: null,
+        reason: !cpu
+          ? "Processor belum tercatat."
+          : `Generasi processor "${cpu}" belum dapat dipastikan.`
+      };
+    }
+
+    if (generation <= 3) {
+      return {
+        status: "critical",
+        generation,
+        reason: `Intel Core Gen ${generation} sudah perlu diganti.`
+      };
+    }
+
+    if (generation <= 6) {
+      return {
+        status: "attention",
+        generation,
+        reason: `Intel Core Gen ${generation} perlu diperhatikan.`
+      };
+    }
+
+    return {
+      status: "safe",
+      generation,
       reason: ""
     };
   }
@@ -359,7 +437,7 @@
       };
     }
 
-    if (core <= 2) {
+    if (core <= 1) {
       return {
         status: "critical",
         value: core,
@@ -367,7 +445,7 @@
       };
     }
 
-    if (core <= 5) {
+    if (core <= 3) {
       return {
         status: "attention",
         value: core,
@@ -468,13 +546,15 @@
     const core = evaluateCore(row.core);
     const thread = evaluateThread(row.thread);
     const age = evaluateAge(row.tahun);
+    const cpu = evaluateCpuGeneration(row.cpu);
 
     const components = {
       ram,
       storage,
       core,
       thread,
-      age
+      age,
+      cpu
     };
 
     const all = Object.values(components);
@@ -584,9 +664,9 @@
 
       if (value === null) return false;
 
-      if (filter === "critical") return value < 8;
-      if (filter === "attention") return value >= 8 && value <= 12;
-      if (filter === "safe") return value > 12;
+      if (filter === "critical") return value < 4;
+      if (filter === "attention") return value >= 4 && value <= 7;
+      if (filter === "safe") return value >= 8;
 
       return false;
     }
@@ -596,9 +676,9 @@
 
       if (value === null) return false;
 
-      if (filter === "critical") return value <= 2;
-      if (filter === "attention") return value >= 3 && value <= 5;
-      if (filter === "safe") return value >= 6;
+      if (filter === "critical") return value === 1;
+      if (filter === "attention") return value >= 2 && value <= 3;
+      if (filter === "safe") return value >= 4;
 
       return false;
     }
@@ -615,7 +695,7 @@
       return false;
     }
 
-    if (key === "storage") {
+    if (key === "storage" || key === "cpu") {
       return component.status === filter;
     }
 
@@ -637,7 +717,8 @@
       matchesComponentFilter(item, "ram", filters.ram) &&
       matchesComponentFilter(item, "storage", filters.storage) &&
       matchesComponentFilter(item, "core", filters.core) &&
-      matchesComponentFilter(item, "thread", filters.thread)
+      matchesComponentFilter(item, "thread", filters.thread) &&
+      matchesComponentFilter(item, "cpu", filters.cpu)
     );
   }
 
@@ -648,8 +729,7 @@
       .filter(matchesAllFilters)
       .sort(sortHardware);
   }
-
-  // =======================================================
+     // =======================================================
   // MAINTENANCE
   // =======================================================
 
@@ -822,6 +902,7 @@
         margin-top:13px;
       ">
         ${renderSpecField("Processor", row.cpu, "cpu")}
+        ${renderSpecField("Generasi CPU", getCpuGenerationLabel(row.cpu), "cpu")}
 
         ${renderSpecField(
           "Core / Thread",
@@ -1201,9 +1282,8 @@
         }
       </section>
     `;
-  }
-
-  // =======================================================
+       }
+     // =======================================================
   // CATATAN KRITERIA
   // =======================================================
 
@@ -1216,15 +1296,17 @@
           <li>Usia pakai 0–8 tahun masuk kategori Layak.</li>
           <li>Usia pakai 9–12 tahun masuk kategori Perlu Diperhatikan.</li>
           <li>Usia pakai 13 tahun ke atas masuk kategori Perlu Diganti.</li>
-          <li>RAM di bawah 8 GB kritis; 8–12 GB perhatian; di atas 12 GB aman.</li>
+          <li>RAM di bawah 4 GB kritis; 4–7 GB perhatian; 8 GB atau lebih aman.</li>
           <li>NVMe aman, SSD perhatian, dan HDD saja kritis.</li>
           <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti media terbaik: NVMe, SSD, kemudian HDD.</li>
-          <li>Core 2 atau kurang kritis; 3–5 perhatian; 6 atau lebih aman.</li>
+          <li>Core 1 kritis; 2–3 perhatian; 4 atau lebih aman.</li>
           <li>Thread 4 atau kurang kritis; 5–11 perhatian; 12 atau lebih aman.</li>
           <li>Jika ada satu kriteria kritis, hasil akhir menjadi Perlu Diganti.</li>
           <li>Jika tidak ada kritis tetapi ada perhatian, hasil akhir menjadi Perlu Diperhatikan.</li>
           <li>Data yang kosong atau tidak dikenali tidak dianggap aman.</li>
-          <li>GPU, OS, generasi processor, dan riwayat maintenance tidak menentukan kategori hardware.</li>
+          <li>Generasi Intel Core 1–3 kritis; Gen 4–6 perhatian; Gen 7 ke atas aman. Core i3 Gen 7–10 tetap masuk kategori aman untuk kriteria generasi.</li>
+          <li>Processor selain Intel Core atau generasi yang tidak dapat dikenali diberi status Perlu Diperhatikan.</li>
+          <li>GPU, OS, dan riwayat maintenance tidak menentukan kategori hardware.</li>
         </ul>
       </section>
     `;
@@ -1295,9 +1377,16 @@
 
     const ramOptions = [
       { value: "all", label: "Semua RAM" },
-      { value: "critical", label: "Kritis — di bawah 8 GB" },
-      { value: "attention", label: "Perhatian — 8–12 GB" },
-      { value: "safe", label: "Aman — di atas 12 GB" }
+      { value: "critical", label: "Kritis — di bawah 4 GB" },
+      { value: "attention", label: "Perhatian — 4–7 GB" },
+      { value: "safe", label: "Aman — 8 GB ke atas" }
+    ];
+
+    const cpuOptions = [
+      { value: "all", label: "Semua Generasi CPU" },
+      { value: "critical", label: "Kritis — Gen 1–3" },
+      { value: "attention", label: "Perhatian — Gen 4–6 / tidak diketahui" },
+      { value: "safe", label: "Aman — Gen 7 ke atas" }
     ];
 
     const storageOptions = [
@@ -1309,9 +1398,9 @@
 
     const coreOptions = [
       { value: "all", label: "Semua Core" },
-      { value: "critical", label: "Kritis — 2 ke bawah" },
-      { value: "attention", label: "Perhatian — 3–5" },
-      { value: "safe", label: "Aman — 6 ke atas" }
+      { value: "critical", label: "Kritis — 1 core" },
+      { value: "attention", label: "Perhatian — 2–3 core" },
+      { value: "safe", label: "Aman — 4 core ke atas" }
     ];
 
     const threadOptions = [
@@ -1359,6 +1448,7 @@
           ${renderSelect("Storage", "storage", storageOptions)}
           ${renderSelect("Core", "core", coreOptions)}
           ${renderSelect("Thread", "thread", threadOptions)}
+          ${renderSelect("Generasi Intel Core", "cpu", cpuOptions)}
         </div>
 
         <div style="
@@ -1623,8 +1713,7 @@
 
     return renderRepairPageForType(type);
   }
-
-  // =======================================================
+     // =======================================================
   // HASIL EVALUASI
   // =======================================================
 
@@ -1864,7 +1953,8 @@
         ram: "all",
         storage: "all",
         core: "all",
-        thread: "all"
+        thread: "all",
+        cpu: "all"
       };
 
       state.processed = false;
