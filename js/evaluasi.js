@@ -1294,103 +1294,64 @@
   // =======================================================
   // PANEL FILTER KOMPUTER
   // =======================================================
-
-  function renderComputerPanel() {
-    const ageOptions = [
-      { value: "all", label: "Semua Usia" },
-      { value: "0-8", label: "0–8 tahun" },
-      { value: "9-12", label: "9–12 tahun" },
-      { value: "13+", label: "13 tahun ke atas" }
-    ];
-
-    const cpuOptions = [
-      { value: "all", label: "Semua Kelas Prosesor" },
-      { value: "attention", label: "i3 / Ryzen 3" },
-      { value: "safe", label: "i5 / i7 / i9 / Ryzen 5 / 7 / 9" }
-    ];
-
-    return `
-      <section class="glass-card">
-        <div class="card-heading">
-          <h3>${icon("komputer")} Evaluasi Komputer</h3>
-          <p>Evaluasi menggunakan enam kriteria hardware.</p>
-        </div>
-
-        <div class="inventory-form-grid">
-          ${renderSelect("Kategori Hasil", "computerCategory", categoryOptions())}
-          ${renderSelect("Usia Pakai", "computerAge", ageOptions)}
-          ${renderSelect("RAM", "computerRam", statusOptions())}
-          ${renderSelect("Storage", "computerStorage", statusOptions())}
-          ${renderSelect("Core", "computerCore", statusOptions())}
-          ${renderSelect("Thread", "computerThread", statusOptions())}
-          ${renderSelect("Kelas Prosesor", "computerCpu", cpuOptions)}
-        </div>
-
-        <div class="inventory-form-footer">
-          <button
-            type="button"
-            class="inventory-button inventory-primary"
-            id="computerProcess"
-          >
-            ${icon("check")} Proses Evaluasi Komputer
-          </button>
-        </div>
-
-        <div id="computerResults">
-          ${renderComputerResultsArea()}
-        </div>
-      </section>
-    `;
-  }
-
-  // =======================================================
-  // PANEL FILTER PRINTER
-  // =======================================================
-
-  function renderPrinterPanel() {
-    const ageOptions = [
-      { value: "all", label: "Semua Usia" },
-      { value: "0-8", label: "0–5 tahun" },
-      { value: "9-12", label: "6–8 tahun" },
-      { value: "13+", label: "9 tahun ke atas" }
-    ];
-
-    const repairOptions = [
-      { value: "all", label: "Semua Jumlah Perbaikan" },
-      { value: "safe", label: "0–1 kali" },
-      { value: "attention", label: "2–3 kali" },
-      { value: "critical", label: "4 kali ke atas" }
-    ];
-
-    return `
-      <section class="glass-card">
-        <div class="card-heading">
+  
+function renderPrinterPanel() {
+  return `
+    <section class="glass-card">
+      <div class="card-heading">
+        <div class="section-heading">
           <h3>${icon("printer")} Evaluasi Printer</h3>
-          <p>Evaluasi berdasarkan usia printer dan jumlah perbaikan.</p>
-        </div>
 
-        <div class="inventory-form-grid">
-          ${renderSelect("Kategori Hasil", "printerCategory", categoryOptions())}
-          ${renderSelect("Usia Printer", "printerAge", ageOptions)}
-          ${renderSelect("Jumlah Perbaikan", "printerRepair", repairOptions)}
-        </div>
-
-        <div class="inventory-form-footer">
           <button
             type="button"
             class="inventory-button inventory-primary"
             id="printerProcess"
           >
-            ${icon("check")} Proses Evaluasi Printer
+            ${icon("check")} Proses
           </button>
         </div>
 
-        <div id="printerResults">
-          ${renderPrinterResultsArea()}
-        </div>
-      </section>
-    `;
-  }
+        <p>Evaluasi berdasarkan usia printer dan jumlah perbaikan.</p>
+      </div>
+
+      <div id="printerResults">
+        ${renderPrinterResultsArea()}
+      </div>
+    </section>
+  `;
+}
+
+
+  // =======================================================
+  // PANEL FILTER PRINTER
+  // =======================================================
+
+  
+function renderPrinterPanel() {
+  return `
+    <section class="glass-card">
+      <div class="card-heading">
+        <h3>${icon("printer")} Evaluasi Printer</h3>
+        <p>Evaluasi berdasarkan usia dan perbaikan.</p>
+      </div>
+
+      <div class="inventory-form-footer">
+        <button
+          type="button"
+          class="inventory-button inventory-primary"
+          id="printerProcess"
+        >
+          ${icon("check")} Proses
+        </button>
+      </div>
+
+      <div id="printerResults">
+        ${renderPrinterResultsArea()}
+      </div>
+    </section>
+  `;
+}
+
 
   // =======================================================
   // HASIL KOMPUTER
@@ -1407,8 +1368,7 @@
           <strong>Evaluasi Komputer Belum Diproses</strong>
 
           <p>
-            Atur filter jika diperlukan, kemudian tekan
-            Proses Evaluasi Komputer.
+            Tekan Proses (Melihat Hasil Evaluasi).
           </p>
         </div>
       `;
@@ -1462,8 +1422,7 @@
           <strong>Evaluasi Printer Belum Diproses</strong>
 
           <p>
-            Atur filter jika diperlukan, kemudian tekan
-            Proses Evaluasi Printer.
+            Tekan Proses (Melihat Hasil Evaluasi).
           </p>
         </div>
       `;
