@@ -1329,14 +1329,6 @@
         <div class="inventory-form-footer">
           <button
             type="button"
-            class="inventory-button"
-            id="computerReset"
-          >
-            Reset
-          </button>
-
-          <button
-            type="button"
             class="inventory-button inventory-primary"
             id="computerProcess"
           >
@@ -1384,14 +1376,6 @@
         </div>
 
         <div class="inventory-form-footer">
-          <button
-            type="button"
-            class="inventory-button"
-            id="printerReset"
-          >
-            Reset
-          </button>
-
           <button
             type="button"
             class="inventory-button inventory-primary"
@@ -1823,10 +1807,6 @@
   // =======================================================
 
   function renderResultsArea() {
-    if (state.view === "repair") {
-      return renderRepairPage();
-    }
-
     return `
       <div class="inventory-form-grid">
         ${renderComputerPanel()}
@@ -1845,57 +1825,6 @@
 
     root.innerHTML = `
       <div class="inventory-page evaluation-page">
-        <div class="inventory-heading">
-          <button
-            type="button"
-            class="inventory-button inventory-primary"
-            id="evaluationRefresh"
-            ${state.loading ? "disabled" : ""}
-          >
-            ${state.loading ? "Memuat..." : "Perbarui"}
-          </button>
-        </div>
-
-        ${isAdmin() ? `
-          <section class="glass-card evaluation-view-panel">
-            <div class="card-heading">
-              <h3>Tampilan Evaluasi</h3>
-              <p>Pilih evaluasi perangkat atau riwayat maintenance.</p>
-            </div>
-
-            <div class="evaluation-view-actions">
-              <button
-                type="button"
-                class="inventory-button ${state.view === "hardware" ? "inventory-primary" : ""}"
-                data-view="hardware"
-              >
-                ${icon("monitor")} Evaluasi Perangkat
-              </button>
-
-              <button
-                type="button"
-                class="inventory-button ${state.view === "repair" ? "inventory-primary" : ""}"
-                data-view="repair"
-              >
-                ${icon("history")} Riwayat Maintenance
-              </button>
-            </div>
-          </section>
-        ` : ""}
-
-        ${state.view === "repair" ? `
-          <section class="glass-card">
-            <label class="inventory-form-field">
-              <span>Jenis Perangkat</span>
-              <select class="inventory-input" id="repairDeviceType">
-                <option value="all" ${state.filters.type === "all" ? "selected" : ""}>Semua Perangkat</option>
-                <option value="computers" ${state.filters.type === "computers" ? "selected" : ""}>Komputer</option>
-                <option value="printers" ${state.filters.type === "printers" ? "selected" : ""}>Printer</option>
-              </select>
-            </label>
-          </section>
-        ` : ""}
-
         <div id="evaluationResults">
           ${renderResultsArea()}
         </div>
@@ -1914,18 +1843,6 @@
   // =======================================================
 
   function bindEvents() {
-    $("#evaluationRefresh")?.addEventListener(
-      "click",
-      () => openPage(true)
-    );
-
-    root.querySelectorAll("[data-view]").forEach(button => {
-      button.addEventListener("click", () => {
-        state.view = button.dataset.view;
-        render();
-      });
-    });
-
     root.querySelectorAll("[data-evaluation-filter]").forEach(select => {
       select.addEventListener("change", () => {
         const key = select.dataset.evaluationFilter;
@@ -1976,27 +1893,6 @@
       }
     });
 
-    $("#computerReset")?.addEventListener("click", () => {
-      state.filters.computerCategory = "all";
-      state.filters.computerAge = "all";
-      state.filters.computerRam = "all";
-      state.filters.computerStorage = "all";
-      state.filters.computerCore = "all";
-      state.filters.computerThread = "all";
-      state.filters.computerCpu = "all";
-
-      state.computerProcessed = false;
-      render();
-    });
-
-    $("#printerReset")?.addEventListener("click", () => {
-      state.filters.printerCategory = "all";
-      state.filters.printerAge = "all";
-      state.filters.printerRepair = "all";
-
-      state.printerProcessed = false;
-      render();
-    });
 
     $("#repairDeviceType")?.addEventListener("change", event => {
       state.filters.type = event.target.value;
@@ -2174,10 +2070,9 @@
   // =======================================================
   // API MODUL
   // =======================================================
-
   window.EvaluasiPerangkat = {
-    openPage,
-    refresh: () => openPage(true)
+    openPage
   };
+  
 
 })();
