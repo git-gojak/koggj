@@ -1300,7 +1300,7 @@
     return `
       <section class="glass-card">
         <div class="card-heading">
-          <div class="section-heading">
+          <div class="flex-between">
             <h3>${icon("komputer")} Evaluasi Komputer</h3>
 
             <button
@@ -1308,7 +1308,7 @@
               class="inventory-button inventory-primary"
               id="computerProcess"
             >
-              ${icon("check")} Proses Evaluasi Komputer
+              Proses
             </button>
           </div>
 
@@ -1330,7 +1330,7 @@
     return `
       <section class="glass-card">
         <div class="card-heading">
-          <div class="section-heading">
+          <div class="flex-between">
             <h3>${icon("printer")} Evaluasi Printer</h3>
 
             <button
@@ -1338,7 +1338,7 @@
               class="inventory-button inventory-primary"
               id="printerProcess"
             >
-              ${icon("check")} Proses Evaluasi Printer
+              Proses
             </button>
           </div>
 
