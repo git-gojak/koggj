@@ -94,10 +94,9 @@
     }).format(value);
   }
 
-  function isAdmin() {
-    return window.TechOpsAuth?.authenticated === true;
-  }
-
+   function isAdmin() {
+  return window.TechOpsAPI?.isAuthenticated() === true;
+}
   function getRoot() {
     return $("#inkRequestRoot");
   }
@@ -321,16 +320,15 @@
 
   async function loadData() {
     const printers = await window.TechOpsAPI.get(
-      "printers.list",
-      {
-        includeArchived: true
-      }
-    );
+  "printers.list",
+  {
+    includeArchived: true
+  }
+);
 
-    if (!Array.isArray(printers)) {
-      throw new Error("Format data printer tidak sesuai.");
-    }
-
+if (!Array.isArray(printers)) {
+  throw new Error("Data printer tidak berbentuk daftar.");
+}
     state.data = calculate(printers);
     state.lastUpdated = new Date();
 
