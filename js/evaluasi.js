@@ -34,6 +34,10 @@
     loaded: false,
     computerProcessed: false,
     printerProcessed: false,
+    computerCategory: null,
+    computerPage: 0,
+    printerCategory: null,
+    printerPage: 0,
     lastUpdated: null,
 
     filters: {
@@ -1193,56 +1197,69 @@
   // RINGKASAN
   // =======================================================
 
-  function renderSummary(type) {
-    const data = type === "computers"
+    function renderSummary(type) {
+    const isComputer = type === "computers";
+
+    const data = isComputer
       ? getComputerResults()
       : getPrinterResults();
 
-    const total = type === "computers"
+    const total = isComputer
       ? state.computers.length
       : state.printers.length;
 
+    const cards = [
+      {
+        category: "all",
+        label: `Total ${isComputer ? "Komputer" : "Printer"}`,
+        count: total,
+        icon: isComputer ? "komputer" : "printer",
+        color: "blue"
+      },
+      {
+        category: "suitable",
+        label: "Layak",
+        count: data.suitable.length,
+        icon: "check",
+        color: "green"
+      },
+      {
+        category: "attention",
+        label: "Perlu Diperhatikan",
+        count: data.attention.length,
+        icon: "monitor",
+        color: "teal"
+      },
+      {
+        category: "replacement",
+        label: "Perlu Diganti",
+        count: data.replacement.length,
+        icon: "history",
+        color: "purple"
+      }
+    ];
+
     return `
       <div class="dashboard-grid">
-        <article class="stat-card">
-          <div class="stat-icon blue">
-            ${icon(type === "computers" ? "komputer" : "printer")}
-          </div>
-          <div class="stat-info">
-            <span>Total ${type === "computers" ? "Komputer" : "Printer"}</span>
-            <strong>${total}</strong>
-          </div>
-        </article>
+        ${cards.map(card => `
+          <article
+            class="stat-card"
+            role="button"
+            tabindex="0"
+            data-evaluation-category="${card.category}"
+            data-evaluation-type="${type}"
+            aria-label="Lihat ${card.label}"
+          >
+            <div class="stat-icon ${card.color}">
+              ${icon(card.icon)}
+            </div>
 
-        <article class="stat-card">
-          <div class="stat-icon green">
-            ${icon("check")}
-          </div>
-          <div class="stat-info">
-            <span>Layak</span>
-            <strong>${data.suitable.length}</strong>
-          </div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon teal">
-            ${icon("monitor")}
-          </div>
-          <div class="stat-info">
-            <span>Perlu Diperhatikan</span>
-            <strong>${data.attention.length}</strong>
-          </div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon purple">
-            ${icon("history")}
-          </div>
-          <div class="stat-info">
-            <span>Perlu Diganti</span>
-            <strong>${data.replacement.length}</strong>
-          </div>
-        </article>
+            <div class="stat-info">
+              <span>${card.label}</span>
+              <strong>${card.count}</strong>
+            </div>
+          </article>
+        `).join("")}
       </div>
     `;
   }
@@ -1357,7 +1374,7 @@
   // HASIL KOMPUTER
   // =======================================================
 
-  function renderComputerResultsArea() {
+    function renderComputerResultsArea() {
     if (!state.computerProcessed) {
       return `
         <div class="page-placeholder evaluation-empty">
@@ -1367,23 +1384,42 @@
 
           <strong>Evaluasi Komputer Belum Diproses</strong>
 
-          <p>
-            Tekan Proses (Melihat Hasil Evaluasi).
-          </p>
+          <p>Tekan Proses untuk melihat hasil evaluasi.</p>
         </div>
       `;
     }
 
-    const items = getFilteredComputers();
+    if (state.computerCategory === null) {
+      return renderSummary("computers");
+    }
+
+    const category = state.computerCategory;
+
+    const items = getFilteredComputers()
+      .filter(item =>
+        category === "all" || item.category === category
+      );
+
+    const pageSize = 5;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(items.length / pageSize)
+    );
+
+    state.computerPage = Math.min(
+      state.computerPage,
+      totalPages - 1
+    );
+
+    const start = state.computerPage * pageSize;
+    const pageItems = items.slice(start, start + pageSize);
 
     return `
-      ${renderSummary("computers")}
-
       <section class="evaluation-category">
         <div class="section-heading">
           <div>
             <h3>Hasil Evaluasi Komputer</h3>
-            <p>Hasil berdasarkan enam kriteria hardware.</p>
+            <p>${categoryLabel(category)}</p>
           </div>
 
           <span class="evaluation-count">
@@ -1391,19 +1427,31 @@
           </span>
         </div>
 
-        ${items.length
-          ? items.map((item, index) =>
-              renderComputerCard(item, index)
+        <button
+          type="button"
+          class="inventory-button"
+          id="computerBack"
+        >
+          Kembali
+        </button>
+
+        ${pageItems.length
+          ? pageItems.map((item, index) =>
+              renderComputerCard(item, start + index)
             ).join("")
           : `
             <div class="empty-state">
-              Tidak ada komputer yang sesuai dengan filter.
+              Tidak ada komputer dalam kategori ini.
             </div>
           `
         }
-      </section>
 
-      ${renderComputerNotes()}
+        ${renderEvaluationPagination(
+          "computer",
+          state.computerPage,
+          totalPages
+        )}
+      </section>
     `;
   }
 
@@ -1411,7 +1459,7 @@
   // HASIL PRINTER
   // =======================================================
 
-  function renderPrinterResultsArea() {
+    function renderPrinterResultsArea() {
     if (!state.printerProcessed) {
       return `
         <div class="page-placeholder evaluation-empty">
@@ -1421,23 +1469,42 @@
 
           <strong>Evaluasi Printer Belum Diproses</strong>
 
-          <p>
-            Tekan Proses (Melihat Hasil Evaluasi).
-          </p>
+          <p>Tekan Proses untuk melihat hasil evaluasi.</p>
         </div>
       `;
     }
 
-    const items = getFilteredPrinters();
+    if (state.printerCategory === null) {
+      return renderSummary("printers");
+    }
+
+    const category = state.printerCategory;
+
+    const items = getFilteredPrinters()
+      .filter(item =>
+        category === "all" || item.category === category
+      );
+
+    const pageSize = 5;
+    const totalPages = Math.max(
+      1,
+      Math.ceil(items.length / pageSize)
+    );
+
+    state.printerPage = Math.min(
+      state.printerPage,
+      totalPages - 1
+    );
+
+    const start = state.printerPage * pageSize;
+    const pageItems = items.slice(start, start + pageSize);
 
     return `
-      ${renderSummary("printers")}
-
       <section class="evaluation-category">
         <div class="section-heading">
           <div>
             <h3>Hasil Evaluasi Printer</h3>
-            <p>Hasil berdasarkan usia dan jumlah perbaikan.</p>
+            <p>${categoryLabel(category)}</p>
           </div>
 
           <span class="evaluation-count">
@@ -1445,19 +1512,84 @@
           </span>
         </div>
 
-        ${items.length
-          ? items.map((item, index) =>
-              renderPrinterCard(item, index)
+        <button
+          type="button"
+          class="inventory-button"
+          id="printerBack"
+        >
+          Kembali
+        </button>
+
+        ${pageItems.length
+          ? pageItems.map((item, index) =>
+              renderPrinterCard(item, start + index)
             ).join("")
           : `
             <div class="empty-state">
-              Tidak ada printer yang sesuai dengan filter.
+              Tidak ada printer dalam kategori ini.
             </div>
           `
         }
-      </section>
 
-      ${renderPrinterNotes()}
+        ${renderEvaluationPagination(
+          "printer",
+          state.printerPage,
+          totalPages
+        )}
+      </section>
+    `;
+  }
+
+  //page//
+    function renderEvaluationPagination(
+    prefix,
+    currentPage,
+    totalPages
+  ) {
+    if (totalPages <= 1) return "";
+
+    return `
+      <div class="pagination-controls">
+        <button
+          type="button"
+          class="pagination-button"
+          id="${prefix}Prev"
+          aria-label="Halaman sebelumnya"
+          title="Sebelumnya"
+          ${currentPage === 0 ? "disabled" : ""}
+        >
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="m15 18-6-6 6-6"/>
+          </svg>
+        </button>
+
+        <span>${currentPage + 1} / ${totalPages}</span>
+
+        <button
+          type="button"
+          class="pagination-button"
+          id="${prefix}Next"
+          aria-label="Halaman berikutnya"
+          title="Berikutnya"
+          ${currentPage >= totalPages - 1 ? "disabled" : ""}
+        >
+          <svg viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true">
+            <path d="m9 18 6-6-6-6"/>
+          </svg>
+        </button>
+      </div>
     `;
   }
 
@@ -1802,64 +1934,170 @@
   // =======================================================
 
   function bindEvents() {
-    root.querySelectorAll("[data-evaluation-filter]").forEach(select => {
-      select.addEventListener("change", () => {
-        const key = select.dataset.evaluationFilter;
+    // Mencegah event delegation dipasang berulang.
+    if (root.dataset.evaluationEventsBound === "true") return;
+    root.dataset.evaluationEventsBound = "true";
 
-        state.filters[key] = select.value;
+    root.addEventListener("click", event => {
+      const processButton = event.target.closest(
+        "#computerProcess, #printerProcess"
+      );
 
-        if (key.startsWith("computer")) {
-          state.computerProcessed = false;
+      if (processButton) {
+        if (processButton.id === "computerProcess") {
+          state.computerProcessed = true;
+          state.computerCategory = null;
+          state.computerPage = 0;
 
           const results = $("#computerResults");
-
           if (results) {
             results.innerHTML = renderComputerResultsArea();
           }
         }
 
-        if (key.startsWith("printer")) {
-          state.printerProcessed = false;
+        if (processButton.id === "printerProcess") {
+          state.printerProcessed = true;
+          state.printerCategory = null;
+          state.printerPage = 0;
 
           const results = $("#printerResults");
-
           if (results) {
             results.innerHTML = renderPrinterResultsArea();
           }
         }
 
-        bindEvents();
-      });
-    });
+        return;
+      }
 
-    $("#computerProcess")?.addEventListener("click", () => {
-      state.computerProcessed = true;
+      const categoryCard = event.target.closest(
+        "[data-evaluation-category]"
+      );
 
-      const results = $("#computerResults");
+      if (categoryCard) {
+        const type = categoryCard.dataset.evaluationType;
+        const category = categoryCard.dataset.evaluationCategory;
 
-      if (results) {
-        results.innerHTML = renderComputerResultsArea();
+        if (type === "computers") {
+          state.computerCategory = category;
+          state.computerPage = 0;
+
+          const results = $("#computerResults");
+          if (results) {
+            results.innerHTML = renderComputerResultsArea();
+          }
+        }
+
+        if (type === "printers") {
+          state.printerCategory = category;
+          state.printerPage = 0;
+
+          const results = $("#printerResults");
+          if (results) {
+            results.innerHTML = renderPrinterResultsArea();
+          }
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#computerBack")) {
+        state.computerCategory = null;
+        state.computerPage = 0;
+
+        const results = $("#computerResults");
+        if (results) {
+          results.innerHTML = renderComputerResultsArea();
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#printerBack")) {
+        state.printerCategory = null;
+        state.printerPage = 0;
+
+        const results = $("#printerResults");
+        if (results) {
+          results.innerHTML = renderPrinterResultsArea();
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#computerPrev")) {
+        state.computerPage = Math.max(
+          0,
+          state.computerPage - 1
+        );
+
+        const results = $("#computerResults");
+        if (results) {
+          results.innerHTML = renderComputerResultsArea();
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#computerNext")) {
+        state.computerPage++;
+
+        const results = $("#computerResults");
+        if (results) {
+          results.innerHTML = renderComputerResultsArea();
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#printerPrev")) {
+        state.printerPage = Math.max(
+          0,
+          state.printerPage - 1
+        );
+
+        const results = $("#printerResults");
+        if (results) {
+          results.innerHTML = renderPrinterResultsArea();
+        }
+
+        return;
+      }
+
+      if (event.target.closest("#printerNext")) {
+        state.printerPage++;
+
+        const results = $("#printerResults");
+        if (results) {
+          results.innerHTML = renderPrinterResultsArea();
+        }
       }
     });
 
-    $("#printerProcess")?.addEventListener("click", () => {
-      state.printerProcessed = true;
+    root.addEventListener("keydown", event => {
+      const card = event.target.closest(
+        "[data-evaluation-category]"
+      );
 
-      const results = $("#printerResults");
-
-      if (results) {
-        results.innerHTML = renderPrinterResultsArea();
+      if (
+        !card ||
+        (event.key !== "Enter" && event.key !== " ")
+      ) {
+        return;
       }
+
+      event.preventDefault();
+      card.click();
     });
 
+    root.addEventListener("change", event => {
+      if (event.target.id === "repairDeviceType") {
+        state.filters.type = event.target.value;
 
-    $("#repairDeviceType")?.addEventListener("change", event => {
-      state.filters.type = event.target.value;
+        const results = $("#evaluationResults");
 
-      const results = $("#evaluationResults");
-
-      if (results) {
-        results.innerHTML = renderRepairPage();
+        if (results) {
+          results.innerHTML = renderRepairPage();
+        }
       }
     });
   }
@@ -1943,6 +2181,10 @@
     state.printerProcessed = false;
     state.lastUpdated = new Date();
     state.loaded = true;
+    state.computerCategory = null;
+    state.computerPage = 0;
+    state.printerCategory = null;
+    state.printerPage = 0;
   }
 
   // =======================================================
