@@ -23,6 +23,7 @@ PORT = 47832
 ALLOWED_ORIGIN = "https://git-gojak.github.io"
 APPROVED_QR_SCRIPT_SHA256 = "e9250b4ba30e148c4a01f09872c1e4ed1e36e4acb8e8aa7455c62c8e4f0823bf"
 
+#APPROVED_QR_SCRIPT_SHA256 = "8b590c7ddff93708294d8df199a68c1dd4d720ec5f6f868ba9eeedefc5d1eb64"
 TOKEN = secrets.token_urlsafe(32)
 RUNTIME_DIR = Path(tempfile.mkdtemp(prefix="gojak_techops_qr_"))
 SCRIPT_PATH = RUNTIME_DIR / "qr.py"
