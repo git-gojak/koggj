@@ -1291,66 +1291,66 @@
     ];
   }
 
-  // =======================================================
-  // PANEL FILTER KOMPUTER
-  // =======================================================
-  
-function renderPrinterPanel() {
-  return `
-    <section class="glass-card">
-      <div class="card-heading">
-        <div class="section-heading">
-          <h3>${icon("printer")} Evaluasi Printer</h3>
 
-          <button
-            type="button"
-            class="inventory-button inventory-primary"
-            id="printerProcess"
-          >
-            ${icon("check")} Proses
-          </button>
+  // =======================================================
+  // PANEL EVALUASI KOMPUTER
+  // =======================================================
+
+  function renderComputerPanel() {
+    return `
+      <section class="glass-card">
+        <div class="card-heading">
+          <div class="section-heading">
+            <h3>${icon("komputer")} Evaluasi Komputer</h3>
+
+            <button
+              type="button"
+              class="inventory-button inventory-primary"
+              id="computerProcess"
+            >
+              ${icon("check")} Proses Evaluasi Komputer
+            </button>
+          </div>
+
+          <p>Evaluasi menggunakan enam kriteria hardware.</p>
         </div>
 
-        <p>Evaluasi berdasarkan usia printer dan jumlah perbaikan.</p>
-      </div>
-
-      <div id="printerResults">
-        ${renderPrinterResultsArea()}
-      </div>
-    </section>
-  `;
-}
-
+        <div id="computerResults">
+          ${renderComputerResultsArea()}
+        </div>
+      </section>
+    `;
+  }
 
   // =======================================================
-  // PANEL FILTER PRINTER
+  // PANEL EVALUASI PRINTER
   // =======================================================
 
-  
-function renderPrinterPanel() {
-  return `
-    <section class="glass-card">
-      <div class="card-heading">
-        <h3>${icon("printer")} Evaluasi Printer</h3>
-        <p>Evaluasi berdasarkan usia dan perbaikan.</p>
-      </div>
+  function renderPrinterPanel() {
+    return `
+      <section class="glass-card">
+        <div class="card-heading">
+          <div class="section-heading">
+            <h3>${icon("printer")} Evaluasi Printer</h3>
 
-      <div class="inventory-form-footer">
-        <button
-          type="button"
-          class="inventory-button inventory-primary"
-          id="printerProcess"
-        >
-          ${icon("check")} Proses
-        </button>
-      </div>
+            <button
+              type="button"
+              class="inventory-button inventory-primary"
+              id="printerProcess"
+            >
+              ${icon("check")} Proses Evaluasi Printer
+            </button>
+          </div>
 
-      <div id="printerResults">
-        ${renderPrinterResultsArea()}
-      </div>
-    </section>
-  `;
-}
+          <p>Evaluasi berdasarkan usia printer dan jumlah perbaikan.</p>
+        </div>
+
+        <div id="printerResults">
+          ${renderPrinterResultsArea()}
+        </div>
+      </section>
+    `;
+  }
 
 
   // =======================================================
