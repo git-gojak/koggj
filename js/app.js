@@ -82,13 +82,18 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     );
 
-    // Jangan biarkan halaman QR Generator tetap terbuka setelah logout.
+    // Jangan biarkan halaman QR Generator tetap terbuka setelah logout
+
     if (
-  !authenticated &&
-  ["qr-generator", "ink-request"].includes(activePage)
-) {
-  navigateTo("dashboard");
+      !authenticated &&
+      ["qr-generator", "ink-request"].includes(activePage)
+    ) {
+      navigateTo("dashboard");
     }
+  }
+
+  function navigateTo(page) {
+    
 
   function navigateTo(page) {
     if (!pageTitles[page]) return;
