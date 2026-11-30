@@ -679,3 +679,361 @@
 
     updateGenerateButton();
   }
+  function arrayBufferToBase64(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let binary = "";
+    const chunkSize = 0x8000;
+
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+
+    return btoa(binary);
+  }
+
+  async function uploadScript() {
+    if (!state.bridgeConnected) {
+      throw new Error("Hubungkan QR Bridge terlebih dahulu.");
+    }
+
+    const input = $("#qrg-script-file", state.root);
+    const file = input?.files?.[0];
+
+    if (!file) {
+      throw new Error("Pilih file qr.py terlebih dahulu.");
+    }
+
+    if (!file.name.toLowerCase().endsWith(".py")) {
+      throw new Error("File harus berekstensi .py.");
+    }
+
+    if (file.size > 1024 * 1024) {
+      throw new Error("Ukuran skrip maksimal 1 MB.");
+    }
+
+    const encoded = arrayBufferToBase64(await file.arrayBuffer());
+
+    const result = await bridgeRequest("/upload-script", {
+      filename: file.name,
+      contentBase64: encoded
+    });
+
+    state.scriptUploaded = true;
+    state.scriptHash = result.sha256 || "";
+    updateBridgeControls();
+
+    return result.message || "Skrip berhasil diverifikasi.";
+  }
+
+  async function chooseFolder() {
+    const result = await bridgeRequest("/choose-folder");
+
+    if (result.cancelled) {
+      return "Pemilihan folder dibatalkan.";
+    }
+
+    state.outputFolder = result.folder || "";
+    updateBridgeControls();
+
+    return state.outputFolder
+      ? `Folder tujuan: ${state.outputFolder}`
+      : "Folder belum dipilih.";
+  }
+
+  async function createIconPNG(symbolId) {
+    const response = await fetch("./icons/ui.svg", {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("File ikon TechOps tidak dapat dimuat.");
+    }
+
+    const spriteText = await response.text();
+    const parsed = new DOMParser().parseFromString(
+      spriteText,
+      "image/svg+xml"
+    );
+
+    const symbol = parsed.querySelector(`symbol#${symbolId}`);
+    if (!symbol) {
+      throw new Error(`Ikon ${symbolId} tidak ditemukan pada ikon TechOps.`);
+    }
+
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg"
+        width="256" height="256" viewBox="0 0 24 24"
+        fill="none" stroke="#111827" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round">
+        ${symbol.innerHTML}
+      </svg>
+    `;
+
+    const blob = new Blob([svg], {
+      type: "image/svg+xml;charset=utf-8"
+    });
+
+    const objectUrl = URL.createObjectURL(blob);
+
+    try {
+      const image = new Image();
+
+      await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error(`Ikon ${symbolId} gagal dirender.`));
+        image.src = objectUrl;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = 256;
+      canvas.height = 256;
+
+      const context = canvas.getContext("2d");
+      context.clearRect(0, 0, 256, 256);
+      context.drawImage(image, 0, 0, 256, 256);
+
+      return canvas.toDataURL("image/png").split(",")[1];
+
+    } finally {
+      URL.revokeObjectURL(objectUrl);
+    }
+  }
+
+  async function generatePDF() {
+    if (!isAdmin()) {
+      throw new Error("Sesi Admin tidak aktif. Login kembali.");
+    }
+
+    if (!state.loaded) {
+      throw new Error("Muat data TechOps terlebih dahulu.");
+    }
+
+    if (!state.bridgeConnected || !state.scriptUploaded || !state.outputFolder) {
+      throw new Error("Pastikan QR Bridge, skrip Python, dan folder tujuan sudah siap.");
+    }
+
+    const computers = selectedRows("computers");
+    const printers = selectedRows("printers");
+
+    if (!computers.length && !printers.length) {
+      throw new Error("Centang minimal satu komputer atau printer.");
+    }
+
+    const status = $("#qrg-result", state.root);
+    if (status) status.textContent = "Menyiapkan ikon dan membuat PDF...";
+
+    const icons = {};
+
+    if (computers.length) {
+      icons.computer = await createIconPNG("monitor");
+    }
+
+    if (printers.length) {
+      icons.printer = await createIconPNG("printer");
+    }
+
+    const result = await bridgeRequest("/generate", {
+      computers,
+      printers,
+      icons
+    });
+
+    const fileRows = (result.files || []).map(file => `
+      <div class="maintenance-detail-field" style="align-items:flex-start;margin-top:9px">
+        <span style="display:block;min-width:0;flex:1">
+          <strong>${escapeHTML(file.name)}</strong>
+          <span style="display:block;margin-top:5px;color:var(--text-secondary);font-size:11px">
+            ${countLabel(file.count)} stiker
+          </span>
+          <span style="display:block;margin-top:4px;color:var(--text-muted);font-size:10px;overflow-wrap:anywhere">
+            ${escapeHTML(file.path)}
+          </span>
+        </span>
+        <span class="inventory-status active">Berhasil</span>
+      </div>
+    `).join("");
+
+    if (status) {
+      status.className = "";
+      status.innerHTML = `
+        <div style="color:#8fe0b5;font-size:12px;font-weight:700">
+          PDF berhasil dibuat.
+        </div>
+        ${fileRows}
+      `;
+    }
+
+    return result;
+  }
+
+  function setBusy(value) {
+    state.busy = value;
+
+    const actions = state.root.querySelectorAll("[data-qrg-action]");
+    actions.forEach(button => {
+      button.disabled = !!value;
+    });
+
+    const reload = $('[data-qrg-action="reload-data"]', state.root);
+    if (reload) {
+      reload.disabled = !!value || state.loading || !isAdmin();
+    }
+
+    updateBridgeControls();
+    updateSummary("computers");
+    updateSummary("printers");
+    updateGenerateButton();
+  }
+
+  async function runAction(action, type) {
+    if (state.busy) return;
+
+    try {
+      if (action === "reload-data") {
+        await loadInventory();
+        return;
+      }
+
+      if (action === "select-all") {
+        validRows(type).forEach(row => {
+          state.selected[type].add(row.serial);
+        });
+        drawLists();
+        return;
+      }
+
+      if (action === "clear") {
+        state.selected[type].clear();
+        drawLists();
+        return;
+      }
+
+      setBusy(true);
+
+      if (action === "connect-bridge") {
+        await connectBridge();
+      } else if (action === "upload-script") {
+        const message = await uploadScript();
+        showMessage("qrg-script-status", message);
+      } else if (action === "choose-folder") {
+        const message = await chooseFolder();
+        showMessage("qrg-folder-status", message);
+      } else if (action === "generate") {
+        await generatePDF();
+      } else if (action === "open-folder") {
+        await bridgeRequest("/open-folder");
+      }
+
+    } catch (error) {
+      console.error("QR Generator:", error);
+
+      if (action === "connect-bridge") {
+        state.bridgeConnected = false;
+        state.scriptUploaded = false;
+        state.scriptHash = "";
+        state.outputFolder = "";
+        updateBridgeControls();
+      }
+
+      const result = $("#qrg-result", state.root);
+
+      if (result && action === "generate") {
+        result.textContent = error.message || "Gagal membuat PDF.";
+        result.style.color = "#ff9292";
+      } else {
+        const targetId = action === "connect-bridge"
+          ? "qrg-bridge-status"
+          : action === "upload-script"
+            ? "qrg-script-status"
+            : action === "choose-folder"
+              ? "qrg-folder-status"
+              : "qrg-data-status";
+
+        showMessage(targetId, error.message || "Proses gagal.", true);
+      }
+
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function bindEvents() {
+    state.root.addEventListener("click", event => {
+      const button = event.target.closest("[data-qrg-action]");
+      if (!button || button.disabled) return;
+
+      event.preventDefault();
+
+      runAction(
+        button.dataset.qrgAction,
+        button.dataset.type || ""
+      );
+    });
+
+    state.root.addEventListener("input", event => {
+      const input = event.target.closest("[data-qrg-search]");
+      if (!input) return;
+
+      const type = input.dataset.qrgSearch;
+      state.query[type] = input.value;
+      renderDeviceList(type);
+    });
+
+    state.root.addEventListener("change", event => {
+      const checkbox = event.target.closest("[data-qrg-check]");
+      if (!checkbox) return;
+
+      const type = checkbox.dataset.qrgCheck;
+      const serial = checkbox.dataset.serial;
+
+      if (checkbox.checked) {
+        state.selected[type].add(serial);
+      } else {
+        state.selected[type].delete(serial);
+      }
+
+      updateSummary(type);
+      updateGenerateButton();
+    });
+  }
+
+  function initialize() {
+    state.root = $("#qrGeneratorRoot");
+    if (!state.root) return;
+
+    renderPage();
+    bindEvents();
+
+    document.addEventListener("techops:pagechange", event => {
+      if (event.detail?.page === "qr-generator" && isAdmin()) {
+        if (!state.loaded) loadInventory();
+      }
+    });
+
+    document.addEventListener("techops:authchange", event => {
+      if (!event.detail?.authenticated) {
+        state.computers = [];
+        state.printers = [];
+        state.selected.computers.clear();
+        state.selected.printers.clear();
+        state.loaded = false;
+        state.bridgeToken = "";
+        state.bridgeConnected = false;
+        state.scriptUploaded = false;
+        state.scriptHash = "";
+        state.outputFolder = "";
+
+        if (window.TechOps?.getActivePage?.() === "qr-generator") {
+          renderPage();
+        }
+      }
+    });
+
+    if (window.TechOps?.getActivePage?.() === "qr-generator" && isAdmin()) {
+      loadInventory();
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", initialize);
+
+})();
