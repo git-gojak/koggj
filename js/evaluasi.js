@@ -1,12 +1,15 @@
 
 /* =========================================================
    GOJAK TECHOPS — EVALUASI PERANGKAT
-   Evaluasi Hardware dan Riwayat Maintenance
+   Evaluasi Hardware Komputer, Printer, dan Maintenance
 
-   - Evaluasi hardware: Publik dan Admin.
+   - Evaluasi komputer: Publik dan Admin.
+   - Evaluasi printer: Publik dan Admin.
    - Riwayat maintenance: Admin saja.
+   - Komputer: 6 kriteria hardware.
+   - Printer: usia FTP dan jumlah perbaikan.
+   - Hasil evaluasi komputer dan printer diproses terpisah.
    - Tidak mengubah database.
-   - Hasil evaluasi diproses setelah tombol ditekan.
    - Menggunakan CSS dan ikon bawaan TechOps UI.
    ========================================================= */
 
@@ -24,21 +27,29 @@
     computers: [],
     printers: [],
     maintenance: [],
+    maintenanceAvailable: false,
+
     view: "hardware",
     loading: false,
     loaded: false,
-    processed: false,
+    computerProcessed: false,
+    printerProcessed: false,
     lastUpdated: null,
 
     filters: {
-      type: "all",
-      category: "all",
-      age: "all",
-      ram: "all",
-      storage: "all",
-      core: "all",
-      thread: "all",
-      cpu: "all"
+      computerCategory: "all",
+      computerAge: "all",
+      computerRam: "all",
+      computerStorage: "all",
+      computerCore: "all",
+      computerThread: "all",
+      computerCpu: "all",
+
+      printerCategory: "all",
+      printerAge: "all",
+      printerRepair: "all",
+
+      type: "all"
     }
   };
 
@@ -198,6 +209,31 @@
     }).format(date);
   }
 
+  // Menghitung usia berdasarkan tanggal FTP.
+  function getPrinterAge(value) {
+    const date = parseDate(value);
+
+    if (!date || date > new Date()) {
+      return null;
+    }
+
+    const today = new Date();
+
+    let age = today.getFullYear() - date.getFullYear();
+
+    const birthdayThisYear = new Date(
+      today.getFullYear(),
+      date.getMonth(),
+      date.getDate()
+    );
+
+    if (today < birthdayThisYear) {
+      age--;
+    }
+
+    return age >= 0 ? age : null;
+  }
+
   // =======================================================
   // STATUS EVALUASI
   // =======================================================
@@ -226,7 +262,6 @@
 
   function getRamType(value) {
     const text = String(value ?? "").toUpperCase();
-
     const match = text.match(/\bDDR\s*([345])\b/);
 
     return match ? `DDR${match[1]}` : null;
@@ -244,7 +279,6 @@
       );
     }
 
-    // DDR3: seluruh kapasitas masuk Perlu Diganti.
     if (ddr === "DDR3") {
       return result(
         "critical",
@@ -253,7 +287,6 @@
       );
     }
 
-    // Kapasitas di bawah 4 GB.
     if (ram < 4) {
       return result(
         "critical",
@@ -262,7 +295,6 @@
       );
     }
 
-    // DDR4: 4 sampai 8 GB perlu diperhatikan.
     if (ddr === "DDR4") {
       if (ram <= 8) {
         return result(
@@ -272,14 +304,9 @@
         );
       }
 
-      return result(
-        "safe",
-        "",
-        { value: ram, ddr }
-      );
+      return result("safe", "", { value: ram, ddr });
     }
 
-    // DDR5: 4 sampai 7 GB perlu diperhatikan.
     if (ddr === "DDR5") {
       if (ram <= 7) {
         return result(
@@ -289,15 +316,9 @@
         );
       }
 
-      return result(
-        "safe",
-        "",
-        { value: ram, ddr }
-      );
+      return result("safe", "", { value: ram, ddr });
     }
 
-    // Jika jenis DDR tidak diketahui, gunakan
-    // batas kapasitas dasar yang sudah disepakati.
     if (ram <= 7) {
       return result(
         "attention",
@@ -322,7 +343,6 @@
 
     if (!cpu.trim()) return null;
 
-    // Intel Core i3, i5, i7, i9.
     let match = cpu.match(
       /\bCORE\s*I([3579])\b|\bI([3579])[-\s]?\d{4,5}\b/
     );
@@ -331,10 +351,7 @@
       return Number(match[1] || match[2]);
     }
 
-    // AMD Ryzen 3, Ryzen 5, Ryzen 7, Ryzen 9.
-    match = cpu.match(
-      /\bRYZEN\s*([3579])\b/
-    );
+    match = cpu.match(/\bRYZEN\s*([3579])\b/);
 
     if (match) {
       return Number(match[1]);
@@ -379,11 +396,7 @@
       );
     }
 
-    return result(
-      "safe",
-      "",
-      { cpuClass }
-    );
+    return result("safe", "", { cpuClass });
   }
 
   // =======================================================
@@ -399,9 +412,6 @@
         "Jenis storage belum tercatat."
       );
     }
-
-    // Media terbaik menjadi penentu.
-    // NVMe > SSD > HDD.
 
     if (/\bnvme\b/.test(storage)) {
       return result("safe");
@@ -458,11 +468,7 @@
       );
     }
 
-    return result(
-      "safe",
-      "",
-      { value: core }
-    );
+    return result("safe", "", { value: core });
   }
 
   // =======================================================
@@ -496,15 +502,11 @@
       );
     }
 
-    return result(
-      "safe",
-      "",
-      { value: thread }
-    );
+    return result("safe", "", { value: thread });
   }
 
   // =======================================================
-  // EVALUASI USIA PAKAI
+  // EVALUASI USIA KOMPUTER
   // =======================================================
 
   function evaluateAge(year) {
@@ -534,11 +536,7 @@
       );
     }
 
-    return result(
-      "safe",
-      "",
-      { age }
-    );
+    return result("safe", "", { age });
   }
 
   // =======================================================
@@ -566,26 +564,16 @@
       counts.replacement
     );
 
-    // Jika seri, pilih kategori yang lebih rendah:
-    // Perlu Diganti > Perlu Diperhatikan > Layak.
+    // Jika seri, pilih kategori yang lebih buruk.
     if (counts.replacement === maxVotes) {
-      return {
-        category: "replacement",
-        counts
-      };
+      return { category: "replacement", counts };
     }
 
     if (counts.attention === maxVotes) {
-      return {
-        category: "attention",
-        counts
-      };
+      return { category: "attention", counts };
     }
 
-    return {
-      category: "suitable",
-      counts
-    };
+    return { category: "suitable", counts };
   }
 
   // =======================================================
@@ -602,21 +590,11 @@
       storage: evaluateStorage(row.storage)
     };
 
-    // Hasil awal berdasarkan suara terbanyak enam kriteria.
     const majority = determineMajority(components);
 
-    // -------------------------------------------------------
-    // PENGECUALIAN PLATFORM LAMA
-    //
-    // Jika seluruh kondisi berikut terpenuhi:
-    // 1. Usia perangkat minimal 9 tahun.
-    // 2. Prosesor Intel Core i3 atau AMD Ryzen 3.
-    // 3. Jumlah core maksimal 2.
-    // 4. RAM menggunakan DDR3.
-    //
-    // Maka hasil akhir otomatis Perlu Diganti.
-    // -------------------------------------------------------
-
+    // Pengecualian platform lama:
+    // Usia minimal 9 tahun, Core i3/Ryzen 3,
+    // maksimal 2 Core, dan RAM DDR3.
     const age = components.age.age;
     const cpuClass = components.cpu.cpuClass;
     const core = components.core.value;
@@ -649,149 +627,14 @@
     return {
       category: finalCategory,
       counts: majority.counts,
-      age: components.age.age,
+      age,
       ram: components.ram.value,
-      core: components.core.value,
+      core,
       thread: components.thread.value,
       platformNotUpgradeable,
       components,
       reasons
     };
-  }
-
-  // =======================================================
-  // URUTAN PRIORITAS
-  // =======================================================
-
-  function sortHardware(a, b) {
-    const ageA = a.age ?? -1;
-    const ageB = b.age ?? -1;
-
-    if (ageA !== ageB) return ageB - ageA;
-
-    const coreA = a.core ?? 0;
-    const coreB = b.core ?? 0;
-
-    if (coreA !== coreB) return coreA - coreB;
-
-    const threadA = a.thread ?? 0;
-    const threadB = b.thread ?? 0;
-
-    return threadA - threadB;
-  }
-
-  function getHardwareRecommendations() {
-    const evaluated = state.computers.map(row => ({
-      row,
-      ...evaluateComputerHardware(row)
-    }));
-
-    return {
-      all: evaluated,
-
-      replacement: evaluated
-        .filter(item => item.category === "replacement")
-        .sort(sortHardware),
-
-      attention: evaluated
-        .filter(item => item.category === "attention")
-        .sort(sortHardware),
-
-      suitable: evaluated
-        .filter(item => item.category === "suitable")
-        .sort(sortHardware)
-    };
-  }
-
-  // =======================================================
-  // FILTER EVALUASI
-  // =======================================================
-
-  function matchesComponentFilter(item, key, filter) {
-    if (filter === "all") return true;
-
-    const component = item.components[key];
-
-    if (!component) return false;
-
-    if (key === "age") {
-      const age = component.age;
-
-      if (age === null) return false;
-
-      if (filter === "0-8") return age <= 8;
-      if (filter === "9-12") {
-        return age >= 9 && age <= 12;
-      }
-      if (filter === "13+") return age >= 13;
-
-      return false;
-    }
-
-    if (key === "ram") {
-      return component.status === filter;
-    }
-
-    if (key === "core") {
-      const value = component.value;
-
-      if (value === null) return false;
-
-      if (filter === "critical") return value <= 1;
-      if (filter === "attention") {
-        return value >= 2 && value <= 3;
-      }
-      if (filter === "safe") return value >= 4;
-
-      return false;
-    }
-
-    if (key === "thread") {
-      const value = component.value;
-
-      if (value === null) return false;
-
-      if (filter === "critical") return value <= 4;
-      if (filter === "attention") {
-        return value >= 5 && value <= 11;
-      }
-      if (filter === "safe") return value >= 12;
-
-      return false;
-    }
-
-    if (key === "storage" || key === "cpu") {
-      return component.status === filter;
-    }
-
-    return true;
-  }
-
-  function matchesAllFilters(item) {
-    const filters = state.filters;
-
-    if (
-      filters.category !== "all" &&
-      item.category !== filters.category
-    ) {
-      return false;
-    }
-
-    // Semua filter komponen menggunakan logika AND.
-    return (
-      matchesComponentFilter(item, "age", filters.age) &&
-      matchesComponentFilter(item, "ram", filters.ram) &&
-      matchesComponentFilter(item, "storage", filters.storage) &&
-      matchesComponentFilter(item, "core", filters.core) &&
-      matchesComponentFilter(item, "thread", filters.thread) &&
-      matchesComponentFilter(item, "cpu", filters.cpu)
-    );
-  }
-
-  function getFilteredComputers() {
-    return getHardwareRecommendations().all
-      .filter(matchesAllFilters)
-      .sort(sortHardware);
   }
 
   // =======================================================
@@ -871,8 +714,875 @@
     };
   }
 
+  // =======================================================
+  // EVALUASI PRINTER
+  // =======================================================
+
+  function evaluatePrinter(row) {
+    const age = getPrinterAge(row.ftp);
+    const history = getHistory("printers", row.serial);
+
+    let ageResult;
+
+    if (age === null) {
+      ageResult = result(
+        "attention",
+        "Usia printer belum dapat dihitung karena tanggal FTP belum tersedia.",
+        { age: null }
+      );
+    } else if (age >= 9) {
+      ageResult = result(
+        "critical",
+        `Usia printer ${age} tahun.`,
+        { age }
+      );
+    } else if (age >= 6) {
+      ageResult = result(
+        "attention",
+        `Usia printer ${age} tahun.`,
+        { age }
+      );
+    } else {
+      ageResult = result("safe", "", { age });
+    }
+
+    let repairResult;
+
+    if (!state.maintenanceAvailable) {
+      repairResult = result(
+        "attention",
+        "Riwayat perbaikan belum tersedia sehingga frekuensi perbaikan belum dapat dihitung.",
+        { value: null }
+      );
+    } else if (!serialKey(row.serial)) {
+      repairResult = result(
+        "attention",
+        "Serial printer kosong sehingga riwayat perbaikan tidak dapat dicocokkan.",
+        { value: null }
+      );
+    } else if (history.repair >= 4) {
+      repairResult = result(
+        "critical",
+        `Printer sudah mengalami ${history.repair} kali perbaikan.`,
+        { value: history.repair }
+      );
+    } else if (history.repair >= 2) {
+      repairResult = result(
+        "attention",
+        `Printer sudah mengalami ${history.repair} kali perbaikan.`,
+        { value: history.repair }
+      );
+    } else {
+      repairResult = result(
+        "safe",
+        "",
+        { value: history.repair }
+      );
+    }
+
+    const components = {
+      age: ageResult,
+      repair: repairResult
+    };
+
+    const majority = determineMajority(components);
+
+    const reasons = Object.values(components)
+      .filter(item => item.reason)
+      .map(item => item.reason);
+
+    return {
+      category: majority.category,
+      counts: majority.counts,
+      age,
+      repair: repairResult.value,
+      history,
+      components,
+      reasons
+    };
+  }
+
+  // =======================================================
+  // URUTAN PRIORITAS
+  // =======================================================
+
+  function sortHardware(a, b) {
+    const ageA = a.age ?? -1;
+    const ageB = b.age ?? -1;
+
+    if (ageA !== ageB) return ageB - ageA;
+
+    const coreA = a.core ?? 0;
+    const coreB = b.core ?? 0;
+
+    if (coreA !== coreB) return coreA - coreB;
+
+    const threadA = a.thread ?? 0;
+    const threadB = b.thread ?? 0;
+
+    return threadA - threadB;
+  }
+
+  function sortPrinters(a, b) {
+    const ageA = a.age ?? -1;
+    const ageB = b.age ?? -1;
+
+    if (ageA !== ageB) return ageB - ageA;
+
+    return (b.repair ?? -1) - (a.repair ?? -1);
+  }
+
+  function getComputerResults() {
+    const evaluated = state.computers.map(row => ({
+      row,
+      ...evaluateComputerHardware(row)
+    }));
+
+    return {
+      all: evaluated,
+      replacement: evaluated
+        .filter(item => item.category === "replacement")
+        .sort(sortHardware),
+      attention: evaluated
+        .filter(item => item.category === "attention")
+        .sort(sortHardware),
+      suitable: evaluated
+        .filter(item => item.category === "suitable")
+        .sort(sortHardware)
+    };
+  }
+
+  function getPrinterResults() {
+    const evaluated = state.printers.map(row => ({
+      row,
+      ...evaluatePrinter(row)
+    }));
+
+    return {
+      all: evaluated,
+      replacement: evaluated
+        .filter(item => item.category === "replacement")
+        .sort(sortPrinters),
+      attention: evaluated
+        .filter(item => item.category === "attention")
+        .sort(sortPrinters),
+      suitable: evaluated
+        .filter(item => item.category === "suitable")
+        .sort(sortPrinters)
+    };
+  }
+
+  // =======================================================
+  // FILTER
+  // =======================================================
+
+  function matchesComponentFilter(item, key, filter) {
+    if (filter === "all") return true;
+
+    const component = item.components[key];
+
+    if (!component) return false;
+
+    if (key === "age") {
+      const age = component.age;
+
+      if (age === null) return false;
+
+      if (filter === "0-8") return age <= 8;
+      if (filter === "9-12") {
+        return age >= 9 && age <= 12;
+      }
+      if (filter === "13+") return age >= 13;
+
+      return false;
+    }
+
+    if (key === "ram" || key === "storage" || key === "cpu") {
+      return component.status === filter;
+    }
+
+    if (key === "core") {
+      const value = component.value;
+
+      if (value === null) return false;
+      if (filter === "critical") return value <= 1;
+      if (filter === "attention") {
+        return value >= 2 && value <= 3;
+      }
+      if (filter === "safe") return value >= 4;
+
+      return false;
+    }
+
+    if (key === "thread") {
+      const value = component.value;
+
+      if (value === null) return false;
+      if (filter === "critical") return value <= 4;
+      if (filter === "attention") {
+        return value >= 5 && value <= 11;
+      }
+      if (filter === "safe") return value >= 12;
+
+      return false;
+    }
+
+    if (key === "repair") {
+      const value = component.value;
+
+      if (value === null) return false;
+      if (filter === "critical") return value >= 4;
+      if (filter === "attention") {
+        return value >= 2 && value <= 3;
+      }
+      if (filter === "safe") return value <= 1;
+
+      return false;
+    }
+
+    return true;
+  }
+
+  function getFilteredComputers() {
+    const filters = state.filters;
+
+    return getComputerResults().all
+      .filter(item => {
+        if (
+          filters.computerCategory !== "all" &&
+          item.category !== filters.computerCategory
+        ) {
+          return false;
+        }
+
+        return (
+          matchesComponentFilter(item, "age", filters.computerAge) &&
+          matchesComponentFilter(item, "ram", filters.computerRam) &&
+          matchesComponentFilter(item, "storage", filters.computerStorage) &&
+          matchesComponentFilter(item, "core", filters.computerCore) &&
+          matchesComponentFilter(item, "thread", filters.computerThread) &&
+          matchesComponentFilter(item, "cpu", filters.computerCpu)
+        );
+      })
+      .sort(sortHardware);
+  }
+
+  function getFilteredPrinters() {
+    const filters = state.filters;
+
+    return getPrinterResults().all
+      .filter(item => {
+        if (
+          filters.printerCategory !== "all" &&
+          item.category !== filters.printerCategory
+        ) {
+          return false;
+        }
+
+        return (
+          matchesComponentFilter(item, "age", filters.printerAge) &&
+          matchesComponentFilter(item, "repair", filters.printerRepair)
+        );
+      })
+      .sort(sortPrinters);
+  }
+
+  // =======================================================
+  // IDENTITAS DAN SPESIFIKASI
+  // =======================================================
+
+  function deviceName(row, type) {
+    return type === "computers"
+      ? row.komputer || "Komputer tanpa nama"
+      : row.unit || "Unit printer tanpa nama";
+  }
+
+  function renderSpecField(name, value, iconName) {
+    return `
+      <div class="inventory-detail-item">
+        <div class="evaluation-spec-heading">
+          ${icon(iconName)}
+          <small>${esc(name)}</small>
+        </div>
+        <strong>${esc(value || "-")}</strong>
+      </div>
+    `;
+  }
+
+  function computerSpecification(row, age) {
+    return `
+      <div class="inventory-detail-grid">
+        ${renderSpecField("Processor", row.cpu, "cpu")}
+        ${renderSpecField(
+          "Kelas Prosesor",
+          cpuClassLabel(row.cpu),
+          "cpu"
+        )}
+        ${renderSpecField(
+          "Core / Thread",
+          `${row.core || "-"} / ${row.thread || "-"}`,
+          "core"
+        )}
+        ${renderSpecField("RAM", row.ram, "ram")}
+        ${renderSpecField("Storage", row.storage, "storage")}
+        ${renderSpecField("Sistem Operasi", row.os, "os")}
+        ${renderSpecField("Usia Pakai", formatAge(age), "tahun")}
+      </div>
+    `;
+  }
+
+  function printerSpecification(row, age) {
+    return `
+      <div class="inventory-detail-grid">
+        ${renderSpecField("Model", row.model, "model")}
+        ${renderSpecField("Merek", row.merek, "merek")}
+        ${renderSpecField("Jenis Tinta", row.tinta, "tinta")}
+        ${renderSpecField("Tanggal FTP", formatDate(row.ftp), "ftp")}
+        ${renderSpecField("Usia Printer", formatAge(age), "tahun")}
+      </div>
+    `;
+  }
+
+  // =======================================================
+  // LABEL KATEGORI
+  // =======================================================
+
+  function categoryLabel(category) {
+    return {
+      replacement: "Perlu Diganti",
+      attention: "Perlu Diperhatikan",
+      suitable: "Layak"
+    }[category] || "-";
+  }
+
+  function categoryClass(category) {
+    return {
+      replacement: "evaluation-replacement",
+      attention: "evaluation-attention",
+      suitable: "evaluation-suitable"
+    }[category] || "";
+  }
+
+  // =======================================================
+  // KARTU KOMPUTER
+  // =======================================================
+
+  function renderComputerCard(item, index) {
+    const row = item.row;
+
+    return `
+      <article class="glass-card evaluation-device-card">
+        <div class="evaluation-card-top">
+          <span class="evaluation-number">
+            PRIORITAS ${index + 1}
+          </span>
+
+          <span class="evaluation-badge ${categoryClass(item.category)}">
+            ${categoryLabel(item.category)}
+          </span>
+        </div>
+
+        <div class="evaluation-device-heading">
+          <div>
+            <h4>${esc(deviceName(row, "computers"))}</h4>
+
+            <p class="evaluation-user">
+              ${icon("pengguna")}
+              ${esc(row.pengguna || "Pengguna belum tercatat")}
+            </p>
+
+            <small>
+              Serial: ${esc(row.serial || "Tidak tersedia")}
+            </small>
+          </div>
+        </div>
+
+        ${computerSpecification(row, item.age)}
+
+        <details class="evaluation-detail">
+          <summary>Alasan Evaluasi</summary>
+
+          <div class="evaluation-reasons">
+            <p>
+              Layak: ${item.counts.suitable},
+              Perlu Diperhatikan: ${item.counts.attention},
+              Perlu Diganti: ${item.counts.replacement}.
+            </p>
+
+            ${item.reasons.length
+              ? `
+                <ul>
+                  ${item.reasons.map(reason => `
+                    <li>${esc(reason)}</li>
+                  `).join("")}
+                </ul>
+              `
+              : `<p>Seluruh kriteria masuk kategori Layak.</p>`
+            }
+          </div>
+        </details>
+      </article>
+    `;
+  }
+
+  // =======================================================
+  // KARTU PRINTER
+  // =======================================================
+
+  function renderPrinterCard(item, index) {
+    const row = item.row;
+
+    return `
+      <article class="glass-card evaluation-device-card">
+        <div class="evaluation-card-top">
+          <span class="evaluation-number">
+            PRIORITAS ${index + 1}
+          </span>
+
+          <span class="evaluation-badge ${categoryClass(item.category)}">
+            ${categoryLabel(item.category)}
+          </span>
+        </div>
+
+        <div class="evaluation-device-heading">
+          <div>
+            <h4>${esc(deviceName(row, "printers"))}</h4>
+
+            <small>
+              Serial: ${esc(row.serial || "Tidak tersedia")}
+            </small>
+          </div>
+        </div>
+
+        ${printerSpecification(row, item.age)}
+
+        <details class="evaluation-detail">
+          <summary>Alasan Evaluasi</summary>
+
+          <div class="evaluation-reasons">
+            <p>
+              Layak: ${item.counts.suitable},
+              Perlu Diperhatikan: ${item.counts.attention},
+              Perlu Diganti: ${item.counts.replacement}.
+            </p>
+
+            <p>
+              Jumlah perbaikan:
+              ${item.repair === null
+                ? "Belum tersedia"
+                : `${item.repair} kali`}
+            </p>
+
+            ${item.reasons.length
+              ? `
+                <ul>
+                  ${item.reasons.map(reason => `
+                    <li>${esc(reason)}</li>
+                  `).join("")}
+                </ul>
+              `
+              : `<p>Seluruh kriteria masuk kategori Layak.</p>`
+            }
+          </div>
+        </details>
+      </article>
+    `;
+  }
+
+  // =======================================================
+  // RINGKASAN
+  // =======================================================
+
+  function renderSummary(type) {
+    const data = type === "computers"
+      ? getComputerResults()
+      : getPrinterResults();
+
+    const total = type === "computers"
+      ? state.computers.length
+      : state.printers.length;
+
+    return `
+      <div class="dashboard-grid">
+        <article class="stat-card">
+          <div class="stat-icon blue">
+            ${icon(type === "computers" ? "komputer" : "printer")}
+          </div>
+          <div class="stat-info">
+            <span>Total ${type === "computers" ? "Komputer" : "Printer"}</span>
+            <strong>${total}</strong>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon green">
+            ${icon("check")}
+          </div>
+          <div class="stat-info">
+            <span>Layak</span>
+            <strong>${data.suitable.length}</strong>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon teal">
+            ${icon("monitor")}
+          </div>
+          <div class="stat-info">
+            <span>Perlu Diperhatikan</span>
+            <strong>${data.attention.length}</strong>
+          </div>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon purple">
+            ${icon("history")}
+          </div>
+          <div class="stat-info">
+            <span>Perlu Diganti</span>
+            <strong>${data.replacement.length}</strong>
+          </div>
+        </article>
+      </div>
+    `;
+  }
+
+  // =======================================================
+  // DROPDOWN FILTER
+  // =======================================================
+
+  function renderSelect(label, key, options) {
+    return `
+      <label class="inventory-form-field">
+        <span>${esc(label)}</span>
+
+        <select
+          class="inventory-input"
+          data-evaluation-filter="${key}"
+        >
+          ${options.map(option => `
+            <option
+              value="${option.value}"
+              ${state.filters[key] === option.value ? "selected" : ""}
+            >
+              ${esc(option.label)}
+            </option>
+          `).join("")}
+        </select>
+      </label>
+    `;
+  }
+
+  function categoryOptions() {
+    return [
+      { value: "all", label: "Semua Kategori" },
+      { value: "suitable", label: "Layak" },
+      { value: "attention", label: "Perlu Diperhatikan" },
+      { value: "replacement", label: "Perlu Diganti" }
+    ];
+  }
+
+  function statusOptions() {
+    return [
+      { value: "all", label: "Semua Status" },
+      { value: "critical", label: "Perlu Diganti" },
+      { value: "attention", label: "Perlu Diperhatikan" },
+      { value: "safe", label: "Layak" }
+    ];
+  }
+
+  // =======================================================
+  // PANEL FILTER KOMPUTER
+  // =======================================================
+
+  function renderComputerPanel() {
+    const ageOptions = [
+      { value: "all", label: "Semua Usia" },
+      { value: "0-8", label: "0–8 tahun" },
+      { value: "9-12", label: "9–12 tahun" },
+      { value: "13+", label: "13 tahun ke atas" }
+    ];
+
+    const cpuOptions = [
+      { value: "all", label: "Semua Kelas Prosesor" },
+      { value: "attention", label: "i3 / Ryzen 3" },
+      { value: "safe", label: "i5 / i7 / i9 / Ryzen 5 / 7 / 9" }
+    ];
+
+    return `
+      <section class="glass-card">
+        <div class="card-heading">
+          <h3>${icon("komputer")} Evaluasi Komputer</h3>
+          <p>Evaluasi menggunakan enam kriteria hardware.</p>
+        </div>
+
+        <div class="inventory-form-grid">
+          ${renderSelect("Kategori Hasil", "computerCategory", categoryOptions())}
+          ${renderSelect("Usia Pakai", "computerAge", ageOptions)}
+          ${renderSelect("RAM", "computerRam", statusOptions())}
+          ${renderSelect("Storage", "computerStorage", statusOptions())}
+          ${renderSelect("Core", "computerCore", statusOptions())}
+          ${renderSelect("Thread", "computerThread", statusOptions())}
+          ${renderSelect("Kelas Prosesor", "computerCpu", cpuOptions)}
+        </div>
+
+        <div class="inventory-form-footer">
+          <button
+            type="button"
+            class="inventory-button"
+            id="computerReset"
+          >
+            Reset
+          </button>
+
+          <button
+            type="button"
+            class="inventory-button inventory-primary"
+            id="computerProcess"
+          >
+            ${icon("check")} Proses Evaluasi Komputer
+          </button>
+        </div>
+
+        <div id="computerResults">
+          ${renderComputerResultsArea()}
+        </div>
+      </section>
+    `;
+  }
+
+  // =======================================================
+  // PANEL FILTER PRINTER
+  // =======================================================
+
+  function renderPrinterPanel() {
+    const ageOptions = [
+      { value: "all", label: "Semua Usia" },
+      { value: "0-8", label: "0–5 tahun" },
+      { value: "9-12", label: "6–8 tahun" },
+      { value: "13+", label: "9 tahun ke atas" }
+    ];
+
+    const repairOptions = [
+      { value: "all", label: "Semua Jumlah Perbaikan" },
+      { value: "safe", label: "0–1 kali" },
+      { value: "attention", label: "2–3 kali" },
+      { value: "critical", label: "4 kali ke atas" }
+    ];
+
+    return `
+      <section class="glass-card">
+        <div class="card-heading">
+          <h3>${icon("printer")} Evaluasi Printer</h3>
+          <p>Evaluasi berdasarkan usia printer dan jumlah perbaikan.</p>
+        </div>
+
+        <div class="inventory-form-grid">
+          ${renderSelect("Kategori Hasil", "printerCategory", categoryOptions())}
+          ${renderSelect("Usia Printer", "printerAge", ageOptions)}
+          ${renderSelect("Jumlah Perbaikan", "printerRepair", repairOptions)}
+        </div>
+
+        <div class="inventory-form-footer">
+          <button
+            type="button"
+            class="inventory-button"
+            id="printerReset"
+          >
+            Reset
+          </button>
+
+          <button
+            type="button"
+            class="inventory-button inventory-primary"
+            id="printerProcess"
+          >
+            ${icon("check")} Proses Evaluasi Printer
+          </button>
+        </div>
+
+        <div id="printerResults">
+          ${renderPrinterResultsArea()}
+        </div>
+      </section>
+    `;
+  }
+
+  // =======================================================
+  // HASIL KOMPUTER
+  // =======================================================
+
+  function renderComputerResultsArea() {
+    if (!state.computerProcessed) {
+      return `
+        <div class="page-placeholder evaluation-empty">
+          <div class="placeholder-icon">
+            ${icon("monitor")}
+          </div>
+
+          <strong>Evaluasi Komputer Belum Diproses</strong>
+
+          <p>
+            Atur filter jika diperlukan, kemudian tekan
+            Proses Evaluasi Komputer.
+          </p>
+        </div>
+      `;
+    }
+
+    const items = getFilteredComputers();
+
+    return `
+      ${renderSummary("computers")}
+
+      <section class="evaluation-category">
+        <div class="section-heading">
+          <div>
+            <h3>Hasil Evaluasi Komputer</h3>
+            <p>Hasil berdasarkan enam kriteria hardware.</p>
+          </div>
+
+          <span class="evaluation-count">
+            ${items.length} perangkat
+          </span>
+        </div>
+
+        ${items.length
+          ? items.map((item, index) =>
+              renderComputerCard(item, index)
+            ).join("")
+          : `
+            <div class="empty-state">
+              Tidak ada komputer yang sesuai dengan filter.
+            </div>
+          `
+        }
+      </section>
+
+      ${renderComputerNotes()}
+    `;
+  }
+
+  // =======================================================
+  // HASIL PRINTER
+  // =======================================================
+
+  function renderPrinterResultsArea() {
+    if (!state.printerProcessed) {
+      return `
+        <div class="page-placeholder evaluation-empty">
+          <div class="placeholder-icon">
+            ${icon("printer")}
+          </div>
+
+          <strong>Evaluasi Printer Belum Diproses</strong>
+
+          <p>
+            Atur filter jika diperlukan, kemudian tekan
+            Proses Evaluasi Printer.
+          </p>
+        </div>
+      `;
+    }
+
+    const items = getFilteredPrinters();
+
+    return `
+      ${renderSummary("printers")}
+
+      <section class="evaluation-category">
+        <div class="section-heading">
+          <div>
+            <h3>Hasil Evaluasi Printer</h3>
+            <p>Hasil berdasarkan usia dan jumlah perbaikan.</p>
+          </div>
+
+          <span class="evaluation-count">
+            ${items.length} printer
+          </span>
+        </div>
+
+        ${items.length
+          ? items.map((item, index) =>
+              renderPrinterCard(item, index)
+            ).join("")
+          : `
+            <div class="empty-state">
+              Tidak ada printer yang sesuai dengan filter.
+            </div>
+          `
+        }
+      </section>
+
+      ${renderPrinterNotes()}
+    `;
+  }
+
+  // =======================================================
+  // CATATAN EVALUASI
+  // =======================================================
+
+  function renderComputerNotes() {
+    return `
+      <section class="evaluation-notes">
+        <div class="card-heading">
+          <h3>Dasar Evaluasi Komputer</h3>
+        </div>
+
+        <ul>
+          <li>Usia 0–8 tahun Layak; 9–12 tahun Perlu Diperhatikan; 13 tahun ke atas Perlu Diganti.</li>
+          <li>Intel Core i3 dan Ryzen 3 Perlu Diperhatikan.</li>
+          <li>Intel Core i5/i7/i9 dan Ryzen 5/7/9 Layak.</li>
+          <li>Core 1 Perlu Diganti; 2–3 Perlu Diperhatikan; 4 ke atas Layak.</li>
+          <li>Thread 4 ke bawah Perlu Diganti; 5–11 Perlu Diperhatikan; 12 ke atas Layak.</li>
+          <li>RAM di bawah 4 GB Perlu Diganti.</li>
+          <li>DDR3 masuk Perlu Diganti untuk semua kapasitas.</li>
+          <li>DDR4 sampai 8 GB Perlu Diperhatikan; di atas 8 GB Layak.</li>
+          <li>DDR5 4–7 GB Perlu Diperhatikan; 8 GB ke atas Layak.</li>
+          <li>NVMe Layak; SSD Perlu Diperhatikan; HDD saja Perlu Diganti.</li>
+          <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti media terbaik: NVMe, SSD, kemudian HDD.</li>
+          <li>Hasil akhir mengikuti kategori dengan suara terbanyak dari enam kriteria.</li>
+          <li>Jika terjadi seri, dipilih kategori yang lebih buruk.</li>
+          <li>Jika usia minimal 9 tahun, prosesor Core i3 atau Ryzen 3, maksimal 2 Core, dan RAM DDR3, hasil otomatis Perlu Diganti.</li>
+          <li>Data kosong atau tidak dikenali tidak otomatis dianggap Layak.</li>
+          <li>GPU dan OS tidak menentukan kategori hardware.</li>
+        </ul>
+      </section>
+    `;
+  }
+
+  function renderPrinterNotes() {
+    return `
+      <section class="evaluation-notes">
+        <div class="card-heading">
+          <h3>Dasar Evaluasi Printer</h3>
+        </div>
+
+        <ul>
+          <li>Usia 0–5 tahun: Layak.</li>
+          <li>Usia 6–8 tahun: Perlu Diperhatikan.</li>
+          <li>Usia 9 tahun ke atas: Perlu Diganti.</li>
+          <li>Perbaikan 0–1 kali: Layak.</li>
+          <li>Perbaikan 2–3 kali: Perlu Diperhatikan.</li>
+          <li>Perbaikan 4 kali ke atas: Perlu Diganti.</li>
+          <li>Usia dihitung berdasarkan tanggal FTP.</li>
+          <li>Jumlah perbaikan dihitung dari riwayat Maintenance berdasarkan serial printer.</li>
+          <li>Perawatan rutin tidak dihitung sebagai perbaikan.</li>
+          <li>Hasil akhir menggunakan suara terbanyak dari dua kriteria.</li>
+          <li>Jika hasil seri, dipilih kategori yang lebih buruk.</li>
+        </ul>
+      </section>
+    `;
+  }
+
+  // =======================================================
+  // RIWAYAT MAINTENANCE — ADMIN
+  // =======================================================
+
   function getRepairRecommendations(type) {
-    const evaluated = state[type].map(row => ({
+    const devices = state[type];
+
+    const evaluated = devices.map(row => ({
       row,
       history: getHistory(type, row.serial)
     }));
@@ -919,472 +1629,6 @@
     };
   }
 
-  // =======================================================
-  // IDENTITAS DAN SPESIFIKASI
-  // =======================================================
-
-  function deviceName(row, type) {
-    return type === "computers"
-      ? row.komputer || "Komputer tanpa nama"
-      : row.unit || "Unit printer tanpa nama";
-  }
-
-  function renderSpecField(name, value, iconName) {
-    return `
-      <div class="inventory-detail-item">
-        <div class="evaluation-spec-heading">
-          ${icon(iconName)}
-          <small>${esc(name)}</small>
-        </div>
-
-        <strong>${esc(value || "-")}</strong>
-      </div>
-    `;
-  }
-
-  function computerSpecification(row, age) {
-    return `
-      <div class="inventory-detail-grid">
-        ${renderSpecField("Processor", row.cpu, "cpu")}
-
-        ${renderSpecField(
-          "Kelas Prosesor",
-          cpuClassLabel(row.cpu),
-          "cpu"
-        )}
-
-        ${renderSpecField(
-          "Core / Thread",
-          `${row.core || "-"} / ${row.thread || "-"}`,
-          "core"
-        )}
-
-        ${renderSpecField("RAM", row.ram, "ram")}
-        ${renderSpecField("Storage", row.storage, "storage")}
-        ${renderSpecField("Sistem Operasi", row.os, "os")}
-
-        ${renderSpecField(
-          "Usia Pakai",
-          formatAge(age),
-          "tahun"
-        )}
-      </div>
-    `;
-  }
-
-  function printerSpecification(row) {
-    return `
-      <div class="inventory-detail-grid">
-        ${renderSpecField("Model", row.model, "model")}
-        ${renderSpecField("Merek", row.merek, "merek")}
-        ${renderSpecField("Jenis Tinta", row.tinta, "tinta")}
-        ${renderSpecField("Tanggal FTP", formatDate(row.ftp), "ftp")}
-      </div>
-    `;
-  }
-
-  // =======================================================
-  // LABEL KATEGORI
-  // =======================================================
-
-  function categoryLabel(category) {
-    return {
-      replacement: "Perlu Diganti",
-      attention: "Perlu Diperhatikan",
-      suitable: "Layak"
-    }[category] || "-";
-  }
-
-  function categoryClass(category) {
-    return {
-      replacement: "evaluation-replacement",
-      attention: "evaluation-attention",
-      suitable: "evaluation-suitable"
-    }[category] || "";
-  }
-
-  // =======================================================
-  // KARTU KOMPUTER
-  // =======================================================
-
-  function renderHardwareCard(item, index) {
-    const row = item.row;
-    const category = item.category;
-
-    return `
-      <article class="glass-card evaluation-device-card">
-        <div class="evaluation-card-top">
-          <span class="evaluation-number">
-            PRIORITAS ${index + 1}
-          </span>
-
-          <span class="evaluation-badge ${categoryClass(category)}">
-            ${categoryLabel(category)}
-          </span>
-        </div>
-
-        <div class="evaluation-device-heading">
-          <div>
-            <h4>${esc(deviceName(row, "computers"))}</h4>
-
-            <p class="evaluation-user">
-              ${icon("pengguna")}
-              ${esc(row.pengguna || "Pengguna belum tercatat")}
-            </p>
-
-            <small>
-              Serial: ${esc(row.serial || "Tidak tersedia")}
-            </small>
-          </div>
-        </div>
-
-        ${computerSpecification(row, item.age)}
-
-        <details class="evaluation-detail">
-          <summary>Alasan Evaluasi</summary>
-
-          <div class="evaluation-reasons">
-            <p>
-              Suara Layak: ${item.counts.suitable},
-              Perlu Diperhatikan: ${item.counts.attention},
-              Perlu Diganti: ${item.counts.replacement}.
-            </p>
-
-            ${item.reasons.length
-              ? `
-                <ul>
-                  ${item.reasons.map(reason => `
-                    <li>${esc(reason)}</li>
-                  `).join("")}
-                </ul>
-              `
-              : `<p>Seluruh kriteria masuk kategori Layak.</p>`
-            }
-          </div>
-        </details>
-      </article>
-    `;
-  }
-
-  // =======================================================
-  // KARTU PRINTER
-  // =======================================================
-
-  function renderPrinterCard(row, index) {
-    return `
-      <article class="glass-card evaluation-device-card">
-        <div class="evaluation-device-heading">
-          <div class="stat-icon teal">
-            ${icon("printer")}
-          </div>
-
-          <div>
-            <span class="evaluation-number">
-              PRINTER ${index + 1}
-            </span>
-
-            <h4>${esc(row.unit || "Unit tidak tercatat")}</h4>
-
-            <small>
-              Model: ${esc(row.model || "Tidak tersedia")}
-            </small>
-
-            <small>
-              Serial: ${esc(row.serial || "Tidak tersedia")}
-            </small>
-          </div>
-        </div>
-
-        ${printerSpecification(row)}
-      </article>
-    `;
-  }
-
-  // =======================================================
-  // RINGKASAN HASIL EVALUASI
-  // =======================================================
-
-  function renderEvaluationSummary() {
-    const result = getHardwareRecommendations();
-
-    return `
-      <div class="dashboard-grid">
-        <article class="stat-card">
-          <div class="stat-icon blue">
-            ${icon("komputer")}
-          </div>
-
-          <div class="stat-info">
-            <span>Total Komputer</span>
-            <strong>${state.computers.length}</strong>
-          </div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon green">
-            ${icon("check")}
-          </div>
-
-          <div class="stat-info">
-            <span>Layak</span>
-            <strong>${result.suitable.length}</strong>
-          </div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon teal">
-            ${icon("monitor")}
-          </div>
-
-          <div class="stat-info">
-            <span>Perlu Diperhatikan</span>
-            <strong>${result.attention.length}</strong>
-          </div>
-        </article>
-
-        <article class="stat-card">
-          <div class="stat-icon purple">
-            ${icon("history")}
-          </div>
-
-          <div class="stat-info">
-            <span>Perlu Diganti</span>
-            <strong>${result.replacement.length}</strong>
-          </div>
-        </article>
-      </div>
-    `;
-  }
-
-  // =======================================================
-  // DAFTAR HASIL KOMPUTER
-  // =======================================================
-
-  function renderFilteredComputerResults() {
-    const items = getFilteredComputers();
-
-    return `
-      <section class="evaluation-category">
-        <div class="section-heading">
-          <div>
-            <h3>Hasil Evaluasi Komputer</h3>
-            <p>
-              Daftar komputer yang sesuai dengan seluruh filter yang dipilih.
-            </p>
-          </div>
-
-          <span class="evaluation-count">
-            ${items.length} perangkat
-          </span>
-        </div>
-
-        ${items.length
-          ? items.map((item, index) =>
-              renderHardwareCard(item, index)
-            ).join("")
-          : `
-            <div class="empty-state">
-              Tidak ada komputer yang sesuai dengan filter tersebut.
-            </div>
-          `
-        }
-      </section>
-    `;
-  }
-
-  // =======================================================
-  // DAFTAR PRINTER
-  // =======================================================
-
-  function renderPrinterResults() {
-    return `
-      <section class="evaluation-category">
-        <div class="section-heading">
-          <div>
-            <h3>Daftar Printer</h3>
-            <p>
-              Identitas printer yang terdaftar dalam inventaris.
-            </p>
-          </div>
-
-          <span class="evaluation-count">
-            ${state.printers.length} printer
-          </span>
-        </div>
-
-        ${state.printers.length
-          ? state.printers.map((row, index) =>
-              renderPrinterCard(row, index)
-            ).join("")
-          : `
-            <div class="empty-state">
-              Belum ada data printer.
-            </div>
-          `
-        }
-      </section>
-    `;
-  }
-
-  // =======================================================
-  // CATATAN KRITERIA
-  // =======================================================
-
-  function renderEvaluationNotes() {
-    return `
-      <section class="glass-card evaluation-notes">
-        <div class="card-heading">
-          <h3>Dasar Evaluasi Hardware</h3>
-        </div>
-
-        <ul>
-          <li>Usia 0–8 tahun Layak; 9–12 tahun Perlu Diperhatikan; 13 tahun ke atas Perlu Diganti.</li>
-          <li>Intel Core i3 dan Ryzen 3 Perlu Diperhatikan.</li>
-          <li>Intel Core i5/i7/i9 dan Ryzen 5/7/9 Layak.</li>
-          <li>Core 1 Perlu Diganti; 2–3 Perlu Diperhatikan; 4 ke atas Layak.</li>
-          <li>Thread 4 ke bawah Perlu Diganti; 5–11 Perlu Diperhatikan; 12 ke atas Layak.</li>
-          <li>RAM di bawah 4 GB Perlu Diganti.</li>
-          <li>DDR3 masuk Perlu Diganti untuk semua kapasitas.</li>
-          <li>DDR4 sampai 8 GB Perlu Diperhatikan; di atas 8 GB Layak.</li>
-          <li>DDR5 4–7 GB Perlu Diperhatikan; 8 GB ke atas Layak.</li>
-          <li>NVMe Layak; SSD Perlu Diperhatikan; HDD saja Perlu Diganti.</li>
-          <li>Jika terdapat beberapa media penyimpanan, penilaian mengikuti media terbaik: NVMe, SSD, kemudian HDD.</li>
-          <li>Hasil akhir mengikuti kategori dengan suara terbanyak dari enam kriteria.</li>
-          <li>Jika terjadi seri, dipilih kategori yang lebih rendah.</li>
-          <li>Jika usia minimal 9 tahun, prosesor Core i3 atau Ryzen 3, maksimal 2 Core, dan RAM DDR3, hasil akhir otomatis Perlu Diganti karena platform sudah tidak layak di-upgrade.</li>
-          <li>Data kosong atau tidak dikenali tidak otomatis dianggap Layak.</li>
-          <li>GPU dan OS tidak menentukan kategori hardware.</li>
-        </ul>
-      </section>
-    `;
-  }
-
-  // =======================================================
-  // FILTER EVALUASI
-  // =======================================================
-
-  function renderSelect(label, key, options) {
-    return `
-      <label class="inventory-form-field">
-        <span>${esc(label)}</span>
-
-        <select
-          class="inventory-input"
-          data-evaluation-filter="${key}"
-        >
-          ${options.map(option => `
-            <option
-              value="${option.value}"
-              ${state.filters[key] === option.value ? "selected" : ""}
-            >
-              ${esc(option.label)}
-            </option>
-          `).join("")}
-        </select>
-      </label>
-    `;
-  }
-
-  function renderFilterPanel() {
-    const typeOptions = [
-      { value: "all", label: "Semua Perangkat" },
-      { value: "computers", label: "Komputer" },
-      { value: "printers", label: "Printer" }
-    ];
-
-    const categoryOptions = [
-      { value: "all", label: "Semua Kategori" },
-      { value: "suitable", label: "Layak" },
-      { value: "attention", label: "Perlu Diperhatikan" },
-      { value: "replacement", label: "Perlu Diganti" }
-    ];
-
-    const ageOptions = [
-      { value: "all", label: "Semua Usia" },
-      { value: "0-8", label: "0–8 tahun" },
-      { value: "9-12", label: "9–12 tahun" },
-      { value: "13+", label: "13 tahun ke atas" }
-    ];
-
-    const ramOptions = [
-      { value: "all", label: "Semua RAM" },
-      { value: "critical", label: "Perlu Diganti" },
-      { value: "attention", label: "Perlu Diperhatikan" },
-      { value: "safe", label: "Layak" }
-    ];
-
-    const cpuOptions = [
-      { value: "all", label: "Semua Kelas Prosesor" },
-      { value: "attention", label: "i3 / Ryzen 3" },
-      { value: "safe", label: "i5 / i7 / i9 / Ryzen 5 / 7 / 9" }
-    ];
-
-    const storageOptions = [
-      { value: "all", label: "Semua Storage" },
-      { value: "critical", label: "HDD saja" },
-      { value: "attention", label: "SSD" },
-      { value: "safe", label: "NVMe" }
-    ];
-
-    const coreOptions = [
-      { value: "all", label: "Semua Core" },
-      { value: "critical", label: "1 core" },
-      { value: "attention", label: "2–3 core" },
-      { value: "safe", label: "4 core ke atas" }
-    ];
-
-    const threadOptions = [
-      { value: "all", label: "Semua Thread" },
-      { value: "critical", label: "4 ke bawah" },
-      { value: "attention", label: "5–11" },
-      { value: "safe", label: "12 ke atas" }
-    ];
-
-    return `
-      <section class="glass-card evaluation-filter-panel">
-        <div class="card-heading">
-          <h3>Kriteria Evaluasi</h3>
-          <p>
-            Pilih kriteria terlebih dahulu. Data baru diproses setelah tombol Proses Evaluasi ditekan.
-          </p>
-        </div>
-
-        <div class="inventory-form-grid">
-          ${renderSelect("Jenis Perangkat", "type", typeOptions)}
-          ${renderSelect("Kategori Hasil", "category", categoryOptions)}
-          ${renderSelect("Usia Pakai", "age", ageOptions)}
-          ${renderSelect("RAM", "ram", ramOptions)}
-          ${renderSelect("Storage", "storage", storageOptions)}
-          ${renderSelect("Core", "core", coreOptions)}
-          ${renderSelect("Thread", "thread", threadOptions)}
-          ${renderSelect("Kelas Prosesor", "cpu", cpuOptions)}
-        </div>
-
-        <div class="inventory-form-footer">
-          <button
-            type="button"
-            class="inventory-button"
-            id="evaluationReset"
-          >
-            Reset Filter
-          </button>
-
-          <button
-            type="button"
-            class="inventory-button inventory-primary"
-            id="evaluationProcess"
-          >
-            ${icon("check")} Proses Evaluasi
-          </button>
-        </div>
-      </section>
-    `;
-  }
-
-  // =======================================================
-  // RIWAYAT MAINTENANCE
-  // =======================================================
-
   function renderHistory(history) {
     const condition = history.latestCondition
       ? history.latestCondition.replace(/\b\w/g, char =>
@@ -1424,25 +1668,17 @@
   function renderRepairCard(item, index, type) {
     const row = item.row;
     const history = item.history;
-
     const condition = history.latestCondition;
 
     const needsReview =
       condition === "rusak" ||
       condition === "perlu perhatian";
 
-    const label = needsReview
-      ? "Perlu Ditinjau"
-      : "Ada Riwayat Perbaikan";
-
     return `
       <article class="glass-card evaluation-device-card">
         <div class="evaluation-device-heading">
           <div>
-            <span class="evaluation-number">
-              Data ${index + 1}
-            </span>
-
+            <span class="evaluation-number">Data ${index + 1}</span>
             <h4>${esc(deviceName(row, type))}</h4>
 
             <small>
@@ -1457,16 +1693,13 @@
           </div>
 
           <span class="evaluation-badge ${needsReview ? "evaluation-yellow" : ""}">
-            ${label}
+            ${needsReview ? "Perlu Ditinjau" : "Ada Riwayat Perbaikan"}
           </span>
         </div>
 
         ${type === "computers"
-          ? computerSpecification(
-              row,
-              getComputerAge(row.tahun)
-            )
-          : printerSpecification(row)
+          ? computerSpecification(row, getComputerAge(row.tahun))
+          : printerSpecification(row, getPrinterAge(row.ftp))
         }
 
         ${renderHistory(history)}
@@ -1509,19 +1742,8 @@
   }
 
   function renderRepairPageForType(type) {
-    if (!isAdmin()) {
-      return `
-        <section class="glass-card">
-          <div class="card-heading">
-            <h3>Akses Admin diperlukan</h3>
-            <p>Riwayat maintenance hanya tersedia untuk Admin.</p>
-          </div>
-        </section>
-      `;
-    }
-
     const isComputer = type === "computers";
-    const result = getRepairRecommendations(type);
+    const data = getRepairRecommendations(type);
 
     return `
       <div class="dashboard-grid">
@@ -1529,10 +1751,9 @@
           <div class="stat-icon blue">
             ${icon(isComputer ? "komputer" : "printer")}
           </div>
-
           <div class="stat-info">
             <span>Perangkat dengan Catatan Perbaikan</span>
-            <strong>${result.withRepair.length}</strong>
+            <strong>${data.withRepair.length}</strong>
           </div>
         </article>
 
@@ -1540,10 +1761,9 @@
           <div class="stat-icon purple">
             ${icon("history")}
           </div>
-
           <div class="stat-info">
             <span>Total Perbaikan Tercatat</span>
-            <strong>${result.totalRepair}</strong>
+            <strong>${data.totalRepair}</strong>
           </div>
         </article>
 
@@ -1551,10 +1771,9 @@
           <div class="stat-icon teal">
             ${icon("monitor")}
           </div>
-
           <div class="stat-info">
             <span>Total Perawatan Tercatat</span>
-            <strong>${result.totalMaintenance}</strong>
+            <strong>${data.totalMaintenance}</strong>
           </div>
         </article>
       </div>
@@ -1562,30 +1781,16 @@
       ${renderRepairCategory(
         "Kondisi Terakhir Perlu Ditinjau",
         "Perangkat dengan kondisi terakhir Rusak atau Perlu Perhatian.",
-        result.needsReview,
+        data.needsReview,
         type
       )}
 
       ${renderRepairCategory(
         "Ada Riwayat Perbaikan",
-        "Daftar perangkat yang memiliki catatan Perbaikan pada sistem.",
-        result.withRepair,
+        "Daftar perangkat yang memiliki catatan Perbaikan.",
+        data.withRepair,
         type
       )}
-
-      <section class="glass-card evaluation-notes">
-        <div class="card-heading">
-          <h3>Catatan Riwayat Maintenance</h3>
-        </div>
-
-        <ul>
-          <li>Jumlah Perbaikan dan Perawatan dihitung secara terpisah.</li>
-          <li>Perawatan rutin tidak dihitung sebagai kerusakan atau perbaikan.</li>
-          <li>Riwayat dicocokkan menggunakan jenis aset dan serial perangkat.</li>
-          <li>Kondisi terakhir mengikuti catatan Maintenance dengan tanggal terbaru.</li>
-          <li>Tidak adanya catatan perbaikan bukan berarti perangkat belum pernah mengalami kerusakan.</li>
-        </ul>
-      </section>
     `;
   }
 
@@ -1614,31 +1819,6 @@
   }
 
   // =======================================================
-  // HASIL EVALUASI
-  // =======================================================
-
-  function renderProcessedResults() {
-    const type = state.filters.type;
-
-    if (type === "printers") {
-      return renderPrinterResults();
-    }
-
-    let html = `
-      ${renderEvaluationSummary()}
-      ${renderFilteredComputerResults()}
-    `;
-
-    if (type === "all") {
-      html += renderPrinterResults();
-    }
-
-    html += renderEvaluationNotes();
-
-    return html;
-  }
-
-  // =======================================================
   // TAMPILAN UTAMA
   // =======================================================
 
@@ -1647,24 +1827,12 @@
       return renderRepairPage();
     }
 
-    if (!state.processed) {
-      return `
-        <section class="page-placeholder evaluation-empty">
-          <div class="placeholder-icon">
-            ${icon("monitor")}
-          </div>
-
-          <strong>Evaluasi Belum Diproses</strong>
-
-          <p>
-            Pilih kriteria evaluasi, kemudian tekan tombol
-            Proses Evaluasi untuk menampilkan hasil.
-          </p>
-        </section>
-      `;
-    }
-
-    return renderProcessedResults();
+    return `
+      <div class="inventory-form-grid">
+        ${renderComputerPanel()}
+        ${renderPrinterPanel()}
+      </div>
+    `;
   }
 
   function render() {
@@ -1678,26 +1846,13 @@
     root.innerHTML = `
       <div class="inventory-page evaluation-page">
         <div class="inventory-heading">
-          <div>
-            <span class="inventory-eyebrow">
-              GOJAK TECHOPS
-            </span>
-
-            <h2>Evaluasi Perangkat</h2>
-
-            <p>
-              Evaluasi kondisi hardware dan riwayat maintenance
-              perangkat secara terpisah.
-            </p>
-          </div>
-
           <button
             type="button"
             class="inventory-button inventory-primary"
             id="evaluationRefresh"
             ${state.loading ? "disabled" : ""}
           >
-            ${state.loading ? "Memuat..." : "Perbarui Data"}
+            ${state.loading ? "Memuat..." : "Perbarui"}
           </button>
         </div>
 
@@ -1705,9 +1860,7 @@
           <section class="glass-card evaluation-view-panel">
             <div class="card-heading">
               <h3>Tampilan Evaluasi</h3>
-              <p>
-                Pilih evaluasi hardware atau riwayat maintenance.
-              </p>
+              <p>Pilih evaluasi perangkat atau riwayat maintenance.</p>
             </div>
 
             <div class="evaluation-view-actions">
@@ -1716,7 +1869,7 @@
                 class="inventory-button ${state.view === "hardware" ? "inventory-primary" : ""}"
                 data-view="hardware"
               >
-                ${icon("monitor")} Hardware
+                ${icon("monitor")} Evaluasi Perangkat
               </button>
 
               <button
@@ -1730,25 +1883,18 @@
           </section>
         ` : ""}
 
-        ${state.view === "hardware"
-          ? renderFilterPanel()
-          : `
-            <section class="glass-card">
-              <label class="inventory-form-field">
-                <span>Jenis Perangkat</span>
-
-                <select
-                  class="inventory-input"
-                  id="repairDeviceType"
-                >
-                  <option value="all" ${state.filters.type === "all" ? "selected" : ""}>Semua Perangkat</option>
-                  <option value="computers" ${state.filters.type === "computers" ? "selected" : ""}>Komputer</option>
-                  <option value="printers" ${state.filters.type === "printers" ? "selected" : ""}>Printer</option>
-                </select>
-              </label>
-            </section>
-          `
-        }
+        ${state.view === "repair" ? `
+          <section class="glass-card">
+            <label class="inventory-form-field">
+              <span>Jenis Perangkat</span>
+              <select class="inventory-input" id="repairDeviceType">
+                <option value="all" ${state.filters.type === "all" ? "selected" : ""}>Semua Perangkat</option>
+                <option value="computers" ${state.filters.type === "computers" ? "selected" : ""}>Komputer</option>
+                <option value="printers" ${state.filters.type === "printers" ? "selected" : ""}>Printer</option>
+              </select>
+            </label>
+          </section>
+        ` : ""}
 
         <div id="evaluationResults">
           ${renderResultsArea()}
@@ -1776,7 +1922,6 @@
     root.querySelectorAll("[data-view]").forEach(button => {
       button.addEventListener("click", () => {
         state.view = button.dataset.view;
-        state.processed = false;
         render();
       });
     });
@@ -1786,44 +1931,70 @@
         const key = select.dataset.evaluationFilter;
 
         state.filters[key] = select.value;
-        state.processed = false;
 
-        const results = $("#evaluationResults");
+        if (key.startsWith("computer")) {
+          state.computerProcessed = false;
 
-        if (results) {
-          results.innerHTML = `
-            <div class="empty-state">
-              Pilihan berubah. Tekan Proses Evaluasi untuk
-              menampilkan hasil terbaru.
-            </div>
-          `;
+          const results = $("#computerResults");
+
+          if (results) {
+            results.innerHTML = renderComputerResultsArea();
+          }
         }
+
+        if (key.startsWith("printer")) {
+          state.printerProcessed = false;
+
+          const results = $("#printerResults");
+
+          if (results) {
+            results.innerHTML = renderPrinterResultsArea();
+          }
+        }
+
+        bindEvents();
       });
     });
 
-    $("#evaluationProcess")?.addEventListener("click", () => {
-      state.processed = true;
+    $("#computerProcess")?.addEventListener("click", () => {
+      state.computerProcessed = true;
 
-      const results = $("#evaluationResults");
+      const results = $("#computerResults");
 
       if (results) {
-        results.innerHTML = renderProcessedResults();
+        results.innerHTML = renderComputerResultsArea();
       }
     });
 
-    $("#evaluationReset")?.addEventListener("click", () => {
-      state.filters = {
-        type: "all",
-        category: "all",
-        age: "all",
-        ram: "all",
-        storage: "all",
-        core: "all",
-        thread: "all",
-        cpu: "all"
-      };
+    $("#printerProcess")?.addEventListener("click", () => {
+      state.printerProcessed = true;
 
-      state.processed = false;
+      const results = $("#printerResults");
+
+      if (results) {
+        results.innerHTML = renderPrinterResultsArea();
+      }
+    });
+
+    $("#computerReset")?.addEventListener("click", () => {
+      state.filters.computerCategory = "all";
+      state.filters.computerAge = "all";
+      state.filters.computerRam = "all";
+      state.filters.computerStorage = "all";
+      state.filters.computerCore = "all";
+      state.filters.computerThread = "all";
+      state.filters.computerCpu = "all";
+
+      state.computerProcessed = false;
+      render();
+    });
+
+    $("#printerReset")?.addEventListener("click", () => {
+      state.filters.printerCategory = "all";
+      state.filters.printerAge = "all";
+      state.filters.printerRepair = "all";
+
+      state.printerProcessed = false;
       render();
     });
 
@@ -1889,15 +2060,32 @@
     state.computers = normalizeArray(results[0]);
     state.printers = normalizeArray(results[1]);
 
-    if (admin) {
-      const maintenance = await api.get("maintenance.list");
+    // Maintenance dibaca untuk menghitung frekuensi perbaikan.
+    // Tampilan riwayatnya tetap khusus Admin.
+    state.maintenanceAvailable = false;
+    state.maintenance = [];
+
+    try {
+      const maintenance = await getData("maintenance.list");
+
       state.maintenance = normalizeArray(maintenance);
-    } else {
+      state.maintenanceAvailable = true;
+    } catch (error) {
+      console.warn(
+        "Evaluasi: data maintenance belum tersedia.",
+        error
+      );
+
       state.maintenance = [];
+      state.maintenanceAvailable = false;
+    }
+
+    if (!admin) {
       state.view = "hardware";
     }
 
-    state.processed = false;
+    state.computerProcessed = false;
+    state.printerProcessed = false;
     state.lastUpdated = new Date();
     state.loaded = true;
   }
@@ -1918,7 +2106,7 @@
 
     renderMessage(
       "Memuat evaluasi perangkat",
-      "Sedang membaca data komputer dan printer..."
+      "Sedang membaca data komputer, printer, dan riwayat perbaikan..."
     );
 
     let success = false;
@@ -1926,7 +2114,6 @@
     try {
       await loadData();
       success = true;
-
     } catch (error) {
       console.error("Evaluasi perangkat:", error);
 
@@ -1934,7 +2121,6 @@
         "Data belum dapat dimuat",
         error.message || "Periksa koneksi lalu coba kembali."
       );
-
     } finally {
       state.loading = false;
 
@@ -1970,8 +2156,10 @@
       state.computers = [];
       state.printers = [];
       state.maintenance = [];
+      state.maintenanceAvailable = false;
 
-      state.processed = false;
+      state.computerProcessed = false;
+      state.printerProcessed = false;
 
       if (!isAdmin()) {
         state.view = "hardware";
