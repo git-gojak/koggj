@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gojak-techops-ui-v6";
+const CACHE_NAME = "gojak-techops-ui-v7";
 
 const APP_FILES = [
   "./",
@@ -21,8 +21,10 @@ const APP_FILES = [
   "./js/icons.js",
   "./js/dashboard.js",
   "./js/inventory.js",
+  "./js/qr-generator.js",
   "./js/maintenance.js",
   "./js/hardware.js",
+  "./js/evaluasi.js",
   "./js/guide.js",
   "./icons/app-icon.svg",
   "./icons/ui.svg"
@@ -61,7 +63,7 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(request.url);
 
-  // Jangan mengganggu API eksternal.
+  // Jangan mengganggu API eksternal atau QR Bridge localhost.
   if (url.origin !== self.location.origin) return;
 
   // Navigasi halaman.
@@ -104,5 +106,6 @@ self.addEventListener("fetch", event => {
         caches.match(request)
           .then(cached => cached || Response.error())
       )
+    )
   );
 });
