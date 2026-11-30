@@ -23,6 +23,10 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
     },
+        "ink-request": {
+      title: "Pengajuan Tinta",
+      subtitle: "Perencanaan kebutuhan dan pembelian tinta"
+    },
     connectivity: {
       title: "Evaluasi Perangkat",
       subtitle: "Analisis kelayakan komputer dan printer"
@@ -79,10 +83,12 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     // Jangan biarkan halaman QR Generator tetap terbuka setelah logout.
-    if (!authenticated && activePage === "qr-generator") {
-      navigateTo("dashboard");
+    if (
+  !authenticated &&
+  ["qr-generator", "ink-request"].includes(activePage)
+) {
+  navigateTo("dashboard");
     }
-  }
 
   function navigateTo(page) {
     if (!pageTitles[page]) return;
@@ -93,7 +99,13 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
       return;
     }
-
+    
+    if (
+      page === "ink-request" &&
+      !requireAdmin("Pengajuan Tinta hanya dapat digunakan Admin.")
+    ) {
+      return;
+    }
     activePage = page;
 
     sections.forEach(section => {
