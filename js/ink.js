@@ -1378,7 +1378,8 @@ if (!Array.isArray(printers)) {
           getRowCost(row)
         ]);
       });
-
+      
+      const stageTotals = getStageTotals(data.rows);
       const planTotals = [
         "TOTAL",
         "",
