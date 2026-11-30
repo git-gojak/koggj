@@ -144,46 +144,51 @@
     target.classList.toggle("auth-error", isError);
   }
 
-  function loadScript(url, globalCheck) {
+
+  // =======================================================
+  // PEMUATAN LIBRARY QR DAN PDF
+  // Dengan URL cadangan jika CDN utama gagal.
+  // =======================================================
+
+  function loadScript(url, globalCheck, libraryName) {
     if (globalCheck()) {
       return Promise.resolve();
     }
 
     return new Promise((resolve, reject) => {
-      const existing = document.querySelector(
-        `script[data-qrg-library="${url}"]`
-      );
-
-      if (existing) {
-        existing.addEventListener("load", () => {
-          globalCheck() ? resolve() : reject(
-            new Error("Library QR/PDF tidak tersedia.")
-          );
-        }, { once: true });
-
-        existing.addEventListener("error", () => {
-          reject(new Error("Library QR/PDF gagal dimuat."));
-        }, { once: true });
-
-        return;
-      }
-
       const script = document.createElement("script");
 
       script.src = url;
       script.async = true;
       script.dataset.qrgLibrary = url;
 
+      const timeout = setTimeout(() => {
+        script.remove();
+        reject(new Error(
+          `${libraryName}: waktu pemuatan habis.`
+        ));
+      }, 20000);
+
       script.onload = () => {
+        clearTimeout(timeout);
+
         if (globalCheck()) {
           resolve();
         } else {
-          reject(new Error("Library QR/PDF tidak ditemukan."));
+          script.remove();
+          reject(new Error(
+            `${libraryName}: fungsi tidak ditemukan.`
+          ));
         }
       };
 
       script.onerror = () => {
-        reject(new Error("Gagal memuat library QR/PDF."));
+        clearTimeout(timeout);
+        script.remove();
+
+        reject(new Error(
+          `${libraryName}: CDN tidak dapat diakses.`
+        ));
       };
 
       document.head.appendChild(script);
@@ -193,15 +198,61 @@
   async function loadLibraries() {
     if (state.librariesReady) return;
 
-    await loadScript(
-      CONFIG.qrLibrary,
-      () => typeof window.QRCodeStyling === "function"
-    );
+    const libraries = [
+      {
+        name: "Library QR",
+        check: () =>
+          typeof window.QRCodeStyling === "function",
+        urls: [
+          "https://cdn.jsdelivr.net/npm/qr-code-styling@1.9.2/lib/qr-code-styling.js",
+          "https://unpkg.com/qr-code-styling@1.9.2/lib/qr-code-styling.js"
+        ]
+      },
+      {
+        name: "Library PDF",
+        check: () =>
+          typeof window.jspdf?.jsPDF === "function",
+        urls: [
+          "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js",
+          "https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js",
+          "https://unpkg.com/jspdf@2.5.2/dist/jspdf.umd.min.js"
+        ]
+      }
+    ];
 
-    await loadScript(
-      CONFIG.pdfLibrary,
-      () => typeof window.jspdf?.jsPDF === "function"
-    );
+    for (const library of libraries) {
+      if (library.check()) continue;
+
+      let loaded = false;
+      let lastError = null;
+
+      for (const url of library.urls) {
+        try {
+          await loadScript(
+            url,
+            library.check,
+            library.name
+          );
+
+          loaded = true;
+          break;
+
+        } catch (error) {
+          lastError = error;
+          console.warn(
+            `${library.name} gagal dari ${url}`,
+            error
+          );
+        }
+      }
+
+      if (!loaded) {
+        throw new Error(
+          `${library.name} gagal dimuat dari semua CDN. ` +
+          (lastError?.message || "")
+        );
+      }
+    }
 
     state.librariesReady = true;
   }
