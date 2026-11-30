@@ -90,10 +90,7 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
       navigateTo("dashboard");
     }
-  }
-
-  function navigateTo(page) {
-    
+  }   
 
   function navigateTo(page) {
     if (!pageTitles[page]) return;
