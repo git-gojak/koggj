@@ -1080,10 +1080,8 @@
         col * (CONFIG.stickerWidth + CONFIG.gapX);
 
       const y =
-        CONFIG.pageHeight -
-        CONFIG.marginTop -
-        (row + 1) * CONFIG.stickerHeight -
-        row * CONFIG.gapY;
+  CONFIG.marginTop +
+  row * (CONFIG.stickerHeight + CONFIG.gapY);
 
       pdf.addImage(
         stickerImage,
