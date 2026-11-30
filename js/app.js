@@ -15,15 +15,18 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Printer",
       subtitle: "Inventaris perangkat printer"
     },
+    "qr-generator": {
+      title: "QR Generator",
+      subtitle: "Pilih perangkat dan buat PDF stiker QR"
+    },
     maintenance: {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
     },
-
     connectivity: {
-  title: "Evaluasi Perangkat",
-  subtitle: "Analisis kelayakan komputer dan printer"
-},
+      title: "Evaluasi Perangkat",
+      subtitle: "Analisis kelayakan komputer dan printer"
+    },
     guide: {
       title: "Panduan",
       subtitle: "Petunjuk penggunaan GoJak TechOps"
@@ -74,10 +77,22 @@ document.addEventListener("DOMContentLoaded", () => {
         detail: { authenticated }
       })
     );
+
+    // Jangan biarkan halaman QR Generator tetap terbuka setelah logout.
+    if (!authenticated && activePage === "qr-generator") {
+      navigateTo("dashboard");
+    }
   }
 
   function navigateTo(page) {
     if (!pageTitles[page]) return;
+
+    if (
+      page === "qr-generator" &&
+      !requireAdmin("QR Generator hanya dapat digunakan Admin.")
+    ) {
+      return;
+    }
 
     activePage = page;
 
