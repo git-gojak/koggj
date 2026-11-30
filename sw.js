@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gojak-techops-ui-v7";
+const CACHE_NAME = "gojak-techops-ui-v8-ink-request";
 
 const APP_FILES = [
   "./",
@@ -25,6 +25,7 @@ const APP_FILES = [
   "./js/maintenance.js",
   "./js/hardware.js",
   "./js/evaluasi.js",
+  "./js/ink.js",
   "./js/guide.js",
   "./icons/app-icon.svg",
   "./icons/ui.svg"
