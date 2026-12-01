@@ -1,0 +1,199 @@
+/* =========================================================
+   GOJAK TECHOPS — PENGAJUAN TINTA
+   File: css/ink.css
+   ========================================================= */
+
+.ink-page {
+  min-width: 0;
+}
+
+.ink-page .inventory-heading h2 {
+  margin: 0 0 4px;
+  color: var(--text-main);
+  font-size: 21px;
+}
+
+.ink-page .inventory-heading p {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ink-page .inventory-heading .inventory-button,
+.ink-export-actions .inventory-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ink-page .inventory-button svg,
+.ink-page .placeholder-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ink-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ink-section {
+  min-width: 0;
+  margin-top: 18px;
+  padding: 16px;
+}
+
+.ink-section .card-heading {
+  margin-bottom: 14px;
+}
+
+.ink-section .card-heading h3 {
+  color: var(--text-main);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ink-section .card-heading p {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ink-section .inventory-table {
+  min-width: 760px;
+}
+
+.ink-section .inventory-table .total td {
+  background: rgba(37, 137, 255, 0.09);
+  font-weight: 700;
+}
+
+.ink-stage-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.ink-stage-card {
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radius-md);
+}
+
+.ink-stage-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px !important;
+}
+
+.ink-stage-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ink-stage-heading p {
+  margin: 0;
+  text-align: right;
+}
+
+.ink-stage-summary h4 {
+  margin: 8px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.ink-stage-summary-table {
+  min-width: 620px !important;
+}
+
+.ink-stage-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.ink-stage-stat-grid .stat-card {
+  min-height: 100px;
+}
+
+.ink-unsupported {
+  border-color: rgba(242, 189, 75, 0.35);
+}
+
+.ink-unsupported .card-heading p {
+  color: var(--yellow);
+}
+
+.ink-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .ink-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ink-stage-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ink-page .inventory-heading {
+    align-items: stretch;
+  }
+
+  .ink-page .inventory-heading > div {
+    width: 100%;
+  }
+
+  .ink-page .inventory-heading .inventory-button {
+    width: 100%;
+  }
+
+  .ink-section {
+    padding: 13px;
+  }
+
+  .ink-stage-card {
+    padding: 12px;
+  }
+
+  .ink-stage-heading {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ink-stage-heading p {
+    text-align: left;
+  }
+
+  .ink-export-actions {
+    flex-direction: column;
+  }
+
+  .ink-export-actions .inventory-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .ink-stat-grid,
+  .ink-stage-stat-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+  }
+
+  .ink-stat-grid .stat-card,
+  .ink-stage-stat-grid .stat-card {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+
+  .ink-stat-grid .stat-info > strong,
+  .ink-stage-stat-grid .stat-info > strong {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+}
