@@ -8,7 +8,7 @@
    - Pembelian dibagi menjadi 4 tahap
    - Tampilan tabel tahap lebih ramah HP
    - PDF A4 Portrait
-   - Export Excel 3 sheet
+   - Excel 3 sheet
    ========================================================= */
 
 (function () {
@@ -662,7 +662,6 @@
       <section class="glass-card" style="margin-top:18px;padding:16px">
         <div class="card-heading">
           <h3>A. Rincian Pengajuan per Unit</h3>
-          <p>Satu unit dan satu tipe tinta ditampilkan dalam satu baris.</p>
         </div>
 
         <div class="inventory-table-wrap">
@@ -687,12 +686,7 @@
       <section class="glass-card" style="margin-top:18px;padding:16px">
         <div class="card-heading">
           <h3>B. Rekapitulasi Berdasarkan Tipe Tinta</h3>
-          <p>
-            001 BK Rp225.000; 001/003 lainnya Rp110.000;
-            664 seluruh warna Rp100.000.
-          </p>
         </div>
-
         <div class="inventory-table-wrap">
           <table class="inventory-table">
             <thead>
@@ -710,10 +704,6 @@
       <section class="glass-card" style="margin-top:18px;padding:16px">
         <div class="card-heading">
           <h3>C. Rencana Pembelian Empat Tahap</h3>
-          <p>
-            Setiap tahap ditampilkan dalam tabel tersendiri agar lebih mudah
-            dibaca.
-          </p>
         </div>
 
         ${stageSections}
@@ -734,18 +724,12 @@
             </article>
           `).join("")}
         </div>
-
-        <div class="inventory-summary">
-          Pembagian menggunakan botol utuh. Jumlah botol diratakan per
-          tipe tinta dan warna, sedangkan biaya tahap diupayakan seimbang.
-        </div>
       </section>
 
       <!-- EXPORT EXCEL DAN PDF -->
       <section class="glass-card" style="margin-top:18px;padding:16px">
         <div class="card-heading">
           <h3>Unduh Hasil Pengajuan</h3>
-          <p>Unduh hasil pengajuan dalam format Excel atau simpan sebagai PDF.</p>
         </div>
 
         <div style="display:flex;gap:10px;flex-wrap:wrap">
@@ -754,7 +738,7 @@
             id="inkExportButton"
             type="button">
             <i data-lucide="file-spreadsheet"></i>
-            Unduh Excel (.xlsx)
+            (.xlsx)
           </button>
 
           <button
@@ -762,7 +746,7 @@
             id="inkPdfButton"
             type="button">
             <i data-lucide="file-text"></i>
-            Cetak / Simpan PDF
+            .pdf
           </button>
         </div>
       </section>
@@ -817,30 +801,42 @@
     `).join("");
 
     const stageTotals = getStageTotals(data.rows);
-
+    const stageSummary = STAGE_NAMES.map((name, index) => `
+      <tr>
+        <td>${name}</td>
+        <td>${formatMoney(stageTotals[index])}</td>
+        <td>
+          ${data.totalCost
+            ? (stageTotals[index] / data.totalCost * 100)
+                .toFixed(2)
+                .replace(".", ",") + "%"
+            : "0%"}
+        </td>
+      </tr>
+    `).join("");
     
-   const stageSections = STAGE_NAMES.map((name, index) => `
-  <div style="
-    border:1px solid #cfd4d8;
-    padding:12px;
-    margin:12px 0;
-    background:#fff;
-    page-break-inside:avoid;
-  ">
-    <h3 style="
-      margin:0 0 6px;
-      color:#263f59;
-    ">
-      ${name} — ${formatMoney(stageTotals[index])}
-    </h3>
+     const stageSections = STAGE_NAMES.map((name, index) => `
+      <div style="
+        border:1px solid #cfd4d8;
+        padding:12px;
+        margin:12px 0;
+        background:#fff;
+        page-break-inside:avoid;
+      ">
+        <h3 style="
+          margin:0 0 6px;
+          color:#263f59;
+        ">
+          ${name} — ${formatMoney(stageTotals[index])}
+        </h3>
 
-    <p style="margin:0 0 10px;color:#64748b;font-size:11px">
-      Ringkasan Pembelian
-    </p>
+        <p style="margin:0 0 10px;color:#64748b;font-size:11px">
+          Ringkasan Pembelian
+        </p>
 
-    ${renderStageSummaryHTML(data.rows, index, true)}
-  </div>
-`).join("");
+        ${renderStageSummaryHTML(data.rows, index, true)}
+      </div>
+    `).join("");
 
     const totalByColor = color =>
       data.rows.reduce((sum, row) => sum + row.quantities[color], 0);
@@ -1261,7 +1257,7 @@
 
     sheet.mergeCells(2, 1, 2, columnCount);
     sheet.getCell(2, 1).value =
-      "GoJak TechOps | " +
+      "Pengajuan Tinta | " +
       new Intl.DateTimeFormat("id-ID", {
         dateStyle: "long",
         timeStyle: "short"
@@ -1605,7 +1601,7 @@
 
       link.href = url;
       link.download =
-        "Pengajuan_Tinta_GoJak_TechOps_" +
+        "Pengajuan_Tinta" +
         new Date().toISOString().slice(0, 10) +
         ".xlsx";
 
