@@ -674,42 +674,56 @@
             </td>
 
             <td>
+              
               <div class="inventory-actions">
 
                 <button
+                  type="button"
                   class="inventory-button"
                   data-detail="${type}"
-                  data-index="${rowIndex}">
-                  Detail
+                  data-index="${rowIndex}"
+                  aria-label="Detail"
+                  title="Detail">
+                  ${inventoryIcon("detail")}
                 </button>
 
                 ${isAdmin() ? archived ? `
                   <button
+                    type="button"
                     class="inventory-button"
                     data-unarchive="${type}"
                     data-index="${rowIndex}"
-                    data-admin-action>
-                    Aktifkan
+                    data-admin-action
+                    aria-label="Aktifkan kembali"
+                    title="Aktifkan kembali">
+                    ${inventoryIcon("pulihkan")}
                   </button>
                 ` : `
                   <button
+                    type="button"
                     class="inventory-button"
                     data-edit="${type}"
                     data-index="${rowIndex}"
-                    data-admin-action>
-                    Edit
+                    data-admin-action
+                    aria-label="Edit"
+                    title="Edit">
+                    ${inventoryIcon("edit")}
                   </button>
 
                   <button
+                    type="button"
                     class="inventory-button inventory-danger"
                     data-archive="${type}"
                     data-index="${rowIndex}"
-                    data-admin-action>
-                    Arsip
+                    data-admin-action
+                    aria-label="Arsip"
+                    title="Arsip">
+                    ${inventoryIcon("arsip")}
                   </button>
                 ` : ""}
 
               </div>
+
             </td>
           </tr>
         `;
@@ -754,12 +768,12 @@
         class="inventory-modal"
         role="dialog"
         aria-modal="true">
-
         <button
           class="inventory-modal-close"
           type="button"
-          aria-label="Tutup">
-          ×
+          aria-label="Tutup"
+          title="Tutup">
+          ${inventoryIcon("circle-x")}
         </button>
 
         <h3>${escape(title)}</h3>
@@ -948,20 +962,17 @@
 
       `
         <form class="inventory-form maintenance-form">
-
           ${sections}
-
           <p
             class="inventory-form-message"
             role="alert">
           </p>
-
           <div class="inventory-form-footer">
-
             <button
               type="button"
               class="inventory-button"
               data-cancel>
+              ${inventoryIcon("circle-x")}
               ${viewing ? "Tutup" : "Batal"}
             </button>
 
@@ -969,12 +980,11 @@
               <button
                 type="submit"
                 class="inventory-button inventory-primary">
-                ${editing ? "Simpan Perubahan" : "Simpan Data"}
+                ${inventoryIcon("check")}
+                ${editing ? "Perubahan" : "Simpan"}
               </button>
             `}
-
           </div>
-
         </form>
       `
     );
