@@ -1086,7 +1086,7 @@
           </table>
         </section>
 
-        <section class="section page-break">
+        <section class="section">
           <h2>B. Rekapitulasi Berdasarkan Tipe Tinta</h2>
           <table>
             <thead>
