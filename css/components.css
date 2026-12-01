@@ -1023,3 +1023,386 @@
   font-weight: 800;
   text-align: center;
 }
+
+/* =========================================================
+   GOJAK TECHOPS — IKON DINAMIS
+   Warna ikon dikelola oleh CSS, bukan inline style JavaScript.
+   ========================================================= */
+
+.techops-icon {
+  display: inline-block;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  overflow: visible;
+}
+
+.techops-icon-color-blue-light { color: var(--blue-light); }
+.techops-icon-color-green { color: var(--green); }
+.techops-icon-color-yellow { color: var(--yellow); }
+.techops-icon-color-red { color: var(--red); }
+.techops-icon-color-teal { color: var(--teal); }
+.techops-icon-color-purple { color: var(--purple); }
+.techops-icon-color-text-secondary { color: var(--text-secondary); }
+
+/* =========================================================
+   GOJAK TECHOPS — PENGAJUAN TINTA
+   Digabung di components.css agar tidak perlu ink.css terpisah.
+   ========================================================= */
+
+.ink-page {
+  min-width: 0;
+}
+
+.ink-page .inventory-heading h2 {
+  margin: 0 0 4px;
+  color: var(--text-main);
+  font-size: 21px;
+}
+
+.ink-page .inventory-heading p {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.ink-page .inventory-heading .inventory-button,
+.ink-export-actions .inventory-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ink-page .inventory-button svg,
+.ink-page .placeholder-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ink-stat-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ink-section {
+  min-width: 0;
+  margin-top: 18px;
+  padding: 16px;
+}
+
+.ink-section .card-heading {
+  margin-bottom: 14px;
+}
+
+.ink-section .card-heading h3 {
+  color: var(--text-main);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.ink-section .card-heading p {
+  margin-top: 5px;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.ink-section .inventory-table {
+  min-width: 760px;
+}
+
+.ink-section .inventory-table .total td {
+  background: rgba(37, 137, 255, 0.09);
+  font-weight: 700;
+}
+
+.ink-stage-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.ink-stage-card {
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--radius-md);
+}
+
+.ink-stage-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px !important;
+}
+
+.ink-stage-heading h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ink-stage-heading p {
+  margin: 0;
+  text-align: right;
+}
+
+.ink-stage-summary h4 {
+  margin: 8px 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.ink-stage-summary-table {
+  min-width: 620px !important;
+}
+
+.ink-stage-stat-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.ink-stage-stat-grid .stat-card {
+  min-height: 100px;
+}
+
+.ink-unsupported {
+  border-color: rgba(242, 189, 75, 0.35);
+}
+
+.ink-unsupported .card-heading p {
+  color: var(--yellow);
+}
+
+.ink-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 760px) {
+  .ink-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ink-stage-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ink-page .inventory-heading {
+    align-items: stretch;
+  }
+
+  .ink-page .inventory-heading > div {
+    width: 100%;
+  }
+
+  .ink-page .inventory-heading .inventory-button {
+    width: 100%;
+  }
+
+  .ink-section {
+    padding: 13px;
+  }
+
+  .ink-stage-card {
+    padding: 12px;
+  }
+
+  .ink-stage-heading {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .ink-stage-heading p {
+    text-align: left;
+  }
+
+  .ink-export-actions {
+    flex-direction: column;
+  }
+
+  .ink-export-actions .inventory-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .ink-stat-grid,
+  .ink-stage-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  .ink-stat-grid .stat-card,
+  .ink-stage-stat-grid .stat-card {
+    padding: 10px 8px;
+    gap: 7px;
+  }
+
+  .ink-stat-grid .stat-info > strong,
+  .ink-stage-stat-grid .stat-info > strong {
+    font-size: 17px;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* =========================================================
+   PENGAJUAN TINTA — DOKUMEN CETAK PDF A4 PORTRAIT
+   Dipakai oleh jendela cetak yang dibuka dari ink.js.
+   ========================================================= */
+
+@page ink-print {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+body.ink-print-document {
+  page: ink-print;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 9px;
+}
+
+body.ink-print-document h1 {
+  margin: 0 0 5px;
+  color: #1e3a5f;
+  font-size: 19px;
+}
+
+body.ink-print-document h2 {
+  margin: 0 0 8px;
+  color: #1e3a5f;
+  font-size: 13px;
+}
+
+body.ink-print-document h3 {
+  margin: 0 0 7px;
+  color: #1e3a5f;
+  font-size: 10px;
+}
+
+body.ink-print-document p {
+  margin: 3px 0;
+  line-height: 1.45;
+}
+
+body.ink-print-document .print-header {
+  margin-bottom: 13px;
+  padding-bottom: 9px;
+  border-bottom: 2px solid #1e3a5f;
+}
+
+body.ink-print-document .print-header p {
+  color: #64748b;
+  font-size: 8px;
+}
+
+body.ink-print-document .print-summary {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+
+body.ink-print-document .print-summary > div {
+  min-width: 0;
+  flex: 1;
+  padding: 8px;
+  border: 1px solid #cbd5e1;
+}
+
+body.ink-print-document .print-summary span {
+  display: block;
+  color: #64748b;
+  font-size: 8px;
+}
+
+body.ink-print-document .print-summary strong {
+  display: block;
+  margin-top: 4px;
+  color: #1e3a5f;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+body.ink-print-document .print-section {
+  margin-top: 12px;
+}
+
+body.ink-print-document .print-subheading {
+  margin-top: 17px;
+}
+
+body.ink-print-document table {
+  width: 100%;
+  margin-top: 6px;
+  border-collapse: collapse;
+  table-layout: auto;
+}
+
+body.ink-print-document th,
+body.ink-print-document td {
+  padding: 5px 4px;
+  border: 1px solid #cbd5e1;
+  text-align: center;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+body.ink-print-document th {
+  background: #e8f0fa;
+  color: #1e3a5f;
+  font-weight: 700;
+}
+
+body.ink-print-document .total td {
+  background: #e8f0fa;
+  font-weight: 700;
+}
+
+body.ink-print-document .text-left {
+  text-align: left;
+}
+
+body.ink-print-document .text-right {
+  text-align: right;
+  white-space: nowrap;
+}
+
+body.ink-print-document .print-stage {
+  margin: 12px 0;
+  padding: 10px;
+  border: 1px solid #cfd4d8;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+body.ink-print-document .print-stage h3 {
+  margin-bottom: 6px;
+}
+
+body.ink-print-document .print-page-break {
+  break-before: page;
+  page-break-before: always;
+}
+
+body.ink-print-document thead {
+  display: table-header-group;
+}
+
+body.ink-print-document tr {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+@media screen {
+  body.ink-print-document {
+    max-width: 850px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+}
+
