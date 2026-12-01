@@ -218,33 +218,65 @@
       a.type.localeCompare(b.type)
     );
 
+
     // =====================================================
     // PEMBAGIAN 3 TAHAP
+    // Prioritas:
+    // 1. BK terlebih dahulu
+    // 2. Pemerataan per tipe tinta (001, 003, 664)
+    // 3. C, M, Y setelah BK selesai
+    // 4. Sisa botol diarahkan ke tahap dengan biaya terendah
     // =====================================================
 
     const stageTotals = [0, 0, 0];
 
-    rows.forEach(row => {
-      COLORS.forEach(color => {
-        const price = PRICES[row.type][color];
+    // Menyimpan jumlah botol setiap kombinasi tipe dan warna
+    // yang sudah dialokasikan ke masing-masing tahap.
+    const typeColorStageCounts = new Map();
 
-        for (let i = 0; i < row.quantities[color]; i++) {
+    // COLORS sudah berurutan BK, C, M, Y.
+    // Karena warna diproses di luar loop baris,
+    // seluruh BK selesai dibagikan sebelum warna lainnya.
+    COLORS.forEach(color => {
+      rows.forEach(row => {
+        const price = PRICES[row.type][color];
+        const key = `${row.type}||${color}`;
+
+        if (!typeColorStageCounts.has(key)) {
+          typeColorStageCounts.set(key, [0, 0, 0]);
+        }
+
+        const counts = typeColorStageCounts.get(key);
+        const quantity = row.quantities[color];
+
+        for (let i = 0; i < quantity; i++) {
           let selectedStage = 0;
 
           for (let j = 1; j < 3; j++) {
-            if (
-              stageTotals[j] <
-              stageTotals[selectedStage]
+            // Utamakan tahap dengan jumlah botol
+            // paling sedikit untuk tipe dan warna ini.
+            if (counts[j] < counts[selectedStage]) {
+              selectedStage = j;
+            }
+
+            // Jika jumlah botol sama, pilih tahap
+            // dengan biaya sementara paling rendah.
+            else if (
+              counts[j] === counts[selectedStage] &&
+              stageTotals[j] < stageTotals[selectedStage]
             ) {
               selectedStage = j;
             }
           }
 
           row.stages[selectedStage][color]++;
+
+          counts[selectedStage]++;
           stageTotals[selectedStage] += price;
         }
       });
     });
+
 
     // =====================================================
     // REKAP TIPE TINTA
@@ -355,13 +387,22 @@ if (!Array.isArray(printers)) {
         <p>
           Silakan login Admin untuk membuka Pengajuan Tinta.
         </p>
-
-        <button
-          class="inventory-button inventory-primary"
-          id="inkOpenLogin"
-          type="button">
-          Login Admin
-        </button>
+           <div style="display:flex;gap:10px;flex-wrap:wrap">
+           <button
+             class="inventory-button inventory-primary"
+             id="inkExportButton"
+             type="button">
+             <i data-lucide="file-spreadsheet"></i>
+             Unduh Excel (.xlsx)
+           </button>
+           <button
+             class="inventory-button"
+             id="inkPdfButton"
+             type="button">
+             <i data-lucide="file-text"></i>
+             Cetak / Simpan PDF
+           </button>      
+         </div>
       </div>
     `;
 
@@ -827,10 +868,451 @@ if (!Array.isArray(printers)) {
       "click",
       exportExcel
     );
+     $("#inkPdfButton", root)?.addEventListener(
+     "click",
+     exportPDF
+   );
 
     refreshIcons();
   }
 
+   // =======================================================
+  // EXPORT PDF
+  // Menggunakan fitur cetak browser, tanpa library tambahan
+  // =======================================================
+
+  function exportPDF() {
+    if (!state.data || state.loading) return;
+
+    const data = state.data;
+
+    const printWindow = window.open("", "_blank");
+
+    if (!printWindow) {
+      alert(
+        "Jendela PDF diblokir browser. Izinkan pop-up untuk situs ini."
+      );
+      return;
+    }
+
+    const detailRows = data.rows.map(row => `
+      <tr>
+        <td>${escapeHTML(row.unit)}</td>
+        <td>${row.type}</td>
+        <td>${row.printers}</td>
+        <td>${row.quantities.BK}</td>
+        <td>${row.quantities.C}</td>
+        <td>${row.quantities.M}</td>
+        <td>${row.quantities.Y}</td>
+        <td>${getRowBottleCount(row)}</td>
+        <td>${formatMoney(getRowCost(row))}</td>
+      </tr>
+    `).join("");
+
+    const recapRows = data.typeSummary.map(item => `
+      <tr>
+        <td>${item.type}</td>
+        <td>${item.printers}</td>
+        <td>${item.quantities.BK}</td>
+        <td>${item.quantities.C}</td>
+        <td>${item.quantities.M}</td>
+        <td>${item.quantities.Y}</td>
+        <td>${COLORS.reduce(
+          (sum, color) => sum + item.quantities[color], 0
+        )}</td>
+        <td>${formatMoney(item.total)}</td>
+      </tr>
+    `).join("");
+
+    const stageRows = data.rows.map(row => `
+      <tr>
+        <td>${escapeHTML(row.unit)}</td>
+        <td>${row.type}</td>
+
+        ${row.stages.map(stage => `
+          <td>${stage.BK}</td>
+          <td>${stage.C}</td>
+          <td>${stage.M}</td>
+          <td>${stage.Y}</td>
+          <td>${formatMoney(
+            COLORS.reduce(
+              (sum, color) =>
+                sum + stage[color] * PRICES[row.type][color],
+              0
+            )
+          )}</td>
+        `).join("")}
+      </tr>
+    `).join("");
+
+    const stageTotals = getStageTotals(data.rows);
+
+    const stageSummary = stageTotals.map((total, index) => `
+      <tr>
+        <td>${STAGE_NAMES[index]}</td>
+        <td>${formatMoney(total)}</td>
+        <td>${data.totalCost
+          ? (total / data.totalCost * 100).toFixed(2) + "%"
+          : "0%"}</td>
+      </tr>
+    `).join("");
+
+    const generatedAt = new Intl.DateTimeFormat("id-ID", {
+      dateStyle: "long",
+      timeStyle: "short"
+    }).format(new Date());
+
+    printWindow.document.open();
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html lang="id">
+      <head>
+        <meta charset="UTF-8">
+        <title>Pengajuan Tinta GoJak TechOps</title>
+
+        <style>
+          @page {
+            size: A4 landscape;
+            margin: 10mm;
+          }
+
+          * {
+            box-sizing: border-box;
+          }
+
+          body {
+            font-family: Arial, sans-serif;
+            color: #1e293b;
+            font-size: 10px;
+            margin: 0;
+          }
+
+          h1 {
+            font-size: 19px;
+            margin: 0 0 5px;
+            color: #1e3a5f;
+          }
+
+          h2 {
+            font-size: 14px;
+            margin: 0 0 8px;
+            color: #1e3a5f;
+          }
+
+          p {
+            margin: 3px 0;
+          }
+
+          .header {
+            margin-bottom: 16px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1e3a5f;
+          }
+
+          .muted {
+            color: #64748b;
+            font-size: 9px;
+          }
+
+          .summary {
+            display: flex;
+            gap: 20px;
+            margin: 12px 0;
+          }
+
+          .summary div {
+            border: 1px solid #cbd5e1;
+            padding: 8px;
+            flex: 1;
+          }
+
+          .summary strong {
+            display: block;
+            font-size: 14px;
+            margin-top: 4px;
+          }
+
+          table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8px;
+          }
+
+          th, td {
+            border: 1px solid #cbd5e1;
+            padding: 5px 6px;
+            text-align: center;
+            vertical-align: middle;
+          }
+
+          th {
+            background: #e8f0fa;
+            color: #1e3a5f;
+            font-weight: bold;
+          }
+
+          td:first-child {
+            text-align: left;
+          }
+
+          .total td {
+            font-weight: bold;
+            background: #e8f0fa;
+          }
+
+          .section {
+            margin-top: 14px;
+          }
+
+          .page-break {
+            break-before: page;
+            page-break-before: always;
+          }
+
+          .stage-table {
+            font-size: 8px;
+          }
+
+          .stage-table th,
+          .stage-table td {
+            padding: 4px 3px;
+          }
+
+          .stage-table td:first-child {
+            text-align: left;
+          }
+
+          .note {
+            margin-top: 12px;
+            font-size: 9px;
+            color: #64748b;
+          }
+
+          thead {
+            display: table-header-group;
+          }
+
+          tr {
+            break-inside: avoid;
+          }
+
+          @media screen {
+            body {
+              padding: 20px;
+              max-width: 1200px;
+              margin: auto;
+            }
+          }
+        </style>
+      </head>
+
+      <body>
+
+        <div class="header">
+          <h1>GOJAK TECHOPS</h1>
+          <h2>Pengajuan Kebutuhan Tinta Printer</h2>
+          <p class="muted">
+            Data diperbarui: ${escapeHTML(generatedAt)}
+          </p>
+        </div>
+
+        <div class="summary">
+          <div>
+            Printer Aktif
+            <strong>${formatNumber(data.activeCount)}</strong>
+          </div>
+
+          <div>
+            Total Botol
+            <strong>${formatNumber(data.totalBottles)}</strong>
+          </div>
+
+          <div>
+            Total Anggaran
+            <strong>${formatMoney(data.totalCost)}</strong>
+          </div>
+        </div>
+
+        <section class="section">
+          <h2>A. Rincian Pengajuan per Unit</h2>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Unit</th>
+                <th>Tipe</th>
+                <th>Printer</th>
+                <th>BK</th>
+                <th>C</th>
+                <th>M</th>
+                <th>Y</th>
+                <th>Total Botol</th>
+                <th>Total Biaya</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${detailRows}
+              <tr class="total">
+                <td colspan="2">TOTAL</td>
+                <td>${data.countedPrinters}</td>
+                ${COLORS.map(color => `
+                  <td>${data.rows.reduce(
+                    (sum, row) => sum + row.quantities[color], 0
+                  )}</td>
+                `).join("")}
+                <td>${data.totalBottles}</td>
+                <td>${formatMoney(data.totalCost)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="section page-break">
+          <h2>B. Rekapitulasi Berdasarkan Tipe Tinta</h2>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Tipe</th>
+                <th>Printer</th>
+                <th>BK</th>
+                <th>C</th>
+                <th>M</th>
+                <th>Y</th>
+                <th>Total Botol</th>
+                <th>Total Biaya</th>
+              </tr>
+            </thead>
+
+            <tbody>
+              ${recapRows}
+              <tr class="total">
+                <td>TOTAL</td>
+                <td>${data.countedPrinters}</td>
+                ${COLORS.map(color => `
+                  <td>${data.rows.reduce(
+                    (sum, row) => sum + row.quantities[color], 0
+                  )}</td>
+                `).join("")}
+                <td>${data.totalBottles}</td>
+                <td>${formatMoney(data.totalCost)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h2 style="margin-top:20px">
+            Ringkasan Anggaran Tiga Tahap
+          </h2>
+
+          <table>
+            <thead>
+              <tr>
+                <th>Tahap</th>
+                <th>Total Biaya</th>
+                <th>Persentase</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stageSummary}
+            </tbody>
+          </table>
+        </section>
+
+        <section class="section page-break">
+          <h2>C. Rencana Pembelian Tiga Tahap</h2>
+
+          <table class="stage-table">
+            <thead>
+              <tr>
+                <th rowspan="2">Unit</th>
+                <th rowspan="2">Tipe</th>
+                <th colspan="5">Tahap 1</th>
+                <th colspan="5">Tahap 2</th>
+                <th colspan="5">Tahap 3</th>
+              </tr>
+              <tr>
+                ${STAGE_NAMES.map(() => `
+                  <th>BK</th>
+                  <th>C</th>
+                  <th>M</th>
+                  <th>Y</th>
+                  <th>Biaya</th>
+                `).join("")}
+              </tr>
+            </thead>
+
+            <tbody>
+              ${stageRows}
+              <tr class="total">
+                <td colspan="2">TOTAL</td>
+
+                ${COLORS.map(color => `
+                  <td>${data.rows.reduce(
+                    (sum, row) => sum + row.stages[0][color], 0
+                  )}</td>
+                `).join("")}
+                <td>${formatMoney(stageTotals[0])}</td>
+
+                ${COLORS.map(color => `
+                  <td>${data.rows.reduce(
+                    (sum, row) => sum + row.stages[1][color], 0
+                  )}</td>
+                `).join("")}
+                <td>${formatMoney(stageTotals[1])}</td>
+
+                ${COLORS.map(color => `
+                  <td>${data.rows.reduce(
+                    (sum, row) => sum + row.stages[2][color], 0
+                  )}</td>
+                `).join("")}
+                <td>${formatMoney(stageTotals[2])}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <p class="note">
+            Pembagian tahap menggunakan kebutuhan tinta printer
+            dan hasil perhitungan Pengajuan Tinta GoJak TechOps.
+          </p>
+        </section>
+
+        ${data.unsupported.length ? `
+          <section class="section page-break">
+            <h2>Data Printer yang Perlu Diperiksa</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Serial</th>
+                  <th>Tipe Tinta</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${data.unsupported.map(item => `
+                  <tr>
+                    <td>${escapeHTML(item.unit)}</td>
+                    <td>${escapeHTML(item.serial)}</td>
+                    <td>${escapeHTML(item.tinta)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </section>
+        ` : ""}
+
+      </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+
+    printWindow.onload = () => {
+      printWindow.focus();
+      printWindow.print();
+    };
+  }
   // =======================================================
   // REFRESH DATA
   // =======================================================
