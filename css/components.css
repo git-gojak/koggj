@@ -1406,3 +1406,43 @@ body.ink-print-document tr {
   }
 }
 
+/* =========================================================
+   HARDWARE SCANNER — TOMBOL SALIN PERINTAH
+   ========================================================= */
+
+.hw-command-box {
+  position: relative;
+  padding-top: 42px;
+}
+
+.hw-command-box code {
+  display: block;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.hw-command-copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-panel);
+  color: var(--text-main);
+  cursor: pointer;
+}
+
+.hw-command-copy .techops-icon {
+  width: 17px;
+  height: 17px;
+}
+
+.hw-command-copy:hover {
+  border-color: var(--blue-light);
+}
