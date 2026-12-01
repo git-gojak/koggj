@@ -839,27 +839,37 @@ if (!Array.isArray(printers)) {
 
       ` : ""}
 
-      <!-- EXPORT EXCEL -->
+           <!-- EXPORT EXCEL DAN PDF -->
 
       <section class="glass-card" style="margin-top:18px;padding:20px">
 
         <div class="card-heading">
           <h3>Unduh Hasil Pengajuan</h3>
           <p>
-            File Excel berisi rincian, rekapitulasi,
-            dan rencana pembelian tiga tahap.
+            Unduh hasil pengajuan dalam format Excel
+            atau cetak dan simpan sebagai PDF.
           </p>
         </div>
 
-        <button
-          class="inventory-button inventory-primary"
-          id="inkExportButton"
-          type="button">
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
 
-          <i data-lucide="file-spreadsheet"></i>
-          Unduh Excel (.xlsx)
+          <button
+            class="inventory-button inventory-primary"
+            id="inkExportButton"
+            type="button">
+            <i data-lucide="file-spreadsheet"></i>
+            Unduh Excel (.xlsx)
+          </button>
 
-        </button>
+          <button
+            class="inventory-button"
+            id="inkPdfButton"
+            type="button">
+            <i data-lucide="file-text"></i>
+            Cetak / Simpan PDF
+          </button>
+
+        </div>
 
       </section>
     `;
@@ -881,11 +891,16 @@ if (!Array.isArray(printers)) {
   // Menggunakan fitur cetak browser, tanpa library tambahan
   // =======================================================
 
+ 
+  // =======================================================
+  // EXPORT PDF
+  // Menggunakan fitur cetak browser, tanpa library tambahan
+  // =======================================================
+
   function exportPDF() {
     if (!state.data || state.loading) return;
 
     const data = state.data;
-
     const printWindow = window.open("", "_blank");
 
     if (!printWindow) {
@@ -897,21 +912,21 @@ if (!Array.isArray(printers)) {
 
     const detailRows = data.rows.map(row => `
       <tr>
-        <td>${escapeHTML(row.unit)}</td>
-        <td>${row.type}</td>
+        <td class="left">${escapeHTML(row.unit)}</td>
+        <td>${escapeHTML(row.type)}</td>
         <td>${row.printers}</td>
         <td>${row.quantities.BK}</td>
         <td>${row.quantities.C}</td>
         <td>${row.quantities.M}</td>
         <td>${row.quantities.Y}</td>
         <td>${getRowBottleCount(row)}</td>
-        <td>${formatMoney(getRowCost(row))}</td>
+        <td class="money">${formatMoney(getRowCost(row))}</td>
       </tr>
     `).join("");
 
     const recapRows = data.typeSummary.map(item => `
       <tr>
-        <td>${item.type}</td>
+        <td>${escapeHTML(item.type)}</td>
         <td>${item.printers}</td>
         <td>${item.quantities.BK}</td>
         <td>${item.quantities.C}</td>
@@ -920,27 +935,29 @@ if (!Array.isArray(printers)) {
         <td>${COLORS.reduce(
           (sum, color) => sum + item.quantities[color], 0
         )}</td>
-        <td>${formatMoney(item.total)}</td>
+        <td class="money">${formatMoney(item.total)}</td>
       </tr>
     `).join("");
 
     const stageRows = data.rows.map(row => `
       <tr>
-        <td>${escapeHTML(row.unit)}</td>
-        <td>${row.type}</td>
+        <td class="left unit-cell">${escapeHTML(row.unit)}</td>
+        <td>${escapeHTML(row.type)}</td>
 
         ${row.stages.map(stage => `
           <td>${stage.BK}</td>
           <td>${stage.C}</td>
           <td>${stage.M}</td>
           <td>${stage.Y}</td>
-          <td>${formatMoney(
-            COLORS.reduce(
-              (sum, color) =>
-                sum + stage[color] * PRICES[row.type][color],
-              0
-            )
-          )}</td>
+          <td class="money">
+            ${formatMoney(
+              COLORS.reduce(
+                (sum, color) =>
+                  sum + stage[color] * PRICES[row.type][color],
+                0
+              )
+            )}
+          </td>
         `).join("")}
       </tr>
     `).join("");
@@ -950,17 +967,37 @@ if (!Array.isArray(printers)) {
     const stageSummary = stageTotals.map((total, index) => `
       <tr>
         <td>${STAGE_NAMES[index]}</td>
-        <td>${formatMoney(total)}</td>
-        <td>${data.totalCost
-          ? (total / data.totalCost * 100).toFixed(2) + "%"
-          : "0%"}</td>
+        <td class="money">${formatMoney(total)}</td>
+        <td>
+          ${data.totalCost
+            ? (total / data.totalCost * 100).toFixed(2) + "%"
+            : "0%"}
+        </td>
       </tr>
     `).join("");
+
+    const totalByColor = color =>
+      data.rows.reduce(
+        (sum, row) => sum + row.quantities[color], 0
+      );
+
+    const totalStageColor = (stageIndex, color) =>
+      data.rows.reduce(
+        (sum, row) => sum + row.stages[stageIndex][color], 0
+      );
 
     const generatedAt = new Intl.DateTimeFormat("id-ID", {
       dateStyle: "long",
       timeStyle: "short"
     }).format(new Date());
+
+    const unsupportedRows = data.unsupported.map(item => `
+      <tr>
+        <td class="left">${escapeHTML(item.unit)}</td>
+        <td>${escapeHTML(item.serial)}</td>
+        <td>${escapeHTML(item.tinta)}</td>
+      </tr>
+    `).join("");
 
     printWindow.document.open();
 
@@ -984,18 +1021,18 @@ if (!Array.isArray(printers)) {
           body {
             font-family: Arial, sans-serif;
             color: #1e293b;
-            font-size: 10px;
+            font-size: 9px;
             margin: 0;
           }
 
           h1 {
             font-size: 19px;
-            margin: 0 0 5px;
+            margin: 0 0 4px;
             color: #1e3a5f;
           }
 
           h2 {
-            font-size: 14px;
+            font-size: 13px;
             margin: 0 0 8px;
             color: #1e3a5f;
           }
@@ -1005,43 +1042,44 @@ if (!Array.isArray(printers)) {
           }
 
           .header {
-            margin-bottom: 16px;
-            padding-bottom: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 9px;
             border-bottom: 2px solid #1e3a5f;
           }
 
           .muted {
             color: #64748b;
-            font-size: 9px;
+            font-size: 8px;
           }
 
           .summary {
             display: flex;
-            gap: 20px;
-            margin: 12px 0;
+            gap: 12px;
+            margin: 10px 0 14px;
           }
 
-          .summary div {
+          .summary-card {
+            flex: 1;
             border: 1px solid #cbd5e1;
             padding: 8px;
-            flex: 1;
           }
 
-          .summary strong {
+          .summary-card strong {
             display: block;
-            font-size: 14px;
+            font-size: 13px;
             margin-top: 4px;
           }
 
           table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8px;
+            margin-top: 7px;
           }
 
-          th, td {
+          th,
+          td {
             border: 1px solid #cbd5e1;
-            padding: 5px 6px;
+            padding: 5px;
             text-align: center;
             vertical-align: middle;
           }
@@ -1052,8 +1090,13 @@ if (!Array.isArray(printers)) {
             font-weight: bold;
           }
 
-          td:first-child {
+          .left {
             text-align: left;
+          }
+
+          .money {
+            text-align: right;
+            white-space: nowrap;
           }
 
           .total td {
@@ -1062,7 +1105,7 @@ if (!Array.isArray(printers)) {
           }
 
           .section {
-            margin-top: 14px;
+            margin-top: 12px;
           }
 
           .page-break {
@@ -1071,22 +1114,41 @@ if (!Array.isArray(printers)) {
           }
 
           .stage-table {
-            font-size: 8px;
+            table-layout: fixed;
+            font-size: 7px;
           }
 
           .stage-table th,
           .stage-table td {
-            padding: 4px 3px;
+            padding: 4px 2px;
+            overflow-wrap: anywhere;
           }
 
+          .stage-table th:first-child,
           .stage-table td:first-child {
-            text-align: left;
+            width: 13%;
+          }
+
+          .stage-table th:nth-child(2),
+          .stage-table td:nth-child(2) {
+            width: 5%;
+          }
+
+          .stage-table td.money {
+            font-size: 6px;
+            white-space: normal;
+            overflow-wrap: anywhere;
           }
 
           .note {
-            margin-top: 12px;
-            font-size: 9px;
+            margin-top: 10px;
+            font-size: 8px;
             color: #64748b;
+          }
+
+          .keep-together {
+            break-inside: avoid;
+            page-break-inside: avoid;
           }
 
           thead {
@@ -1095,6 +1157,7 @@ if (!Array.isArray(printers)) {
 
           tr {
             break-inside: avoid;
+            page-break-inside: avoid;
           }
 
           @media screen {
@@ -1118,17 +1181,17 @@ if (!Array.isArray(printers)) {
         </div>
 
         <div class="summary">
-          <div>
+          <div class="summary-card">
             Printer Aktif
             <strong>${formatNumber(data.activeCount)}</strong>
           </div>
 
-          <div>
+          <div class="summary-card">
             Total Botol
             <strong>${formatNumber(data.totalBottles)}</strong>
           </div>
 
-          <div>
+          <div class="summary-card">
             Total Anggaran
             <strong>${formatMoney(data.totalCost)}</strong>
           </div>
@@ -1154,16 +1217,15 @@ if (!Array.isArray(printers)) {
 
             <tbody>
               ${detailRows}
+
               <tr class="total">
-                <td colspan="2">TOTAL</td>
+                <td colspan="2" class="left">TOTAL</td>
                 <td>${data.countedPrinters}</td>
                 ${COLORS.map(color => `
-                  <td>${data.rows.reduce(
-                    (sum, row) => sum + row.quantities[color], 0
-                  )}</td>
+                  <td>${totalByColor(color)}</td>
                 `).join("")}
                 <td>${data.totalBottles}</td>
-                <td>${formatMoney(data.totalCost)}</td>
+                <td class="money">${formatMoney(data.totalCost)}</td>
               </tr>
             </tbody>
           </table>
@@ -1188,36 +1250,38 @@ if (!Array.isArray(printers)) {
 
             <tbody>
               ${recapRows}
+
               <tr class="total">
-                <td>TOTAL</td>
+                <td class="left">TOTAL</td>
                 <td>${data.countedPrinters}</td>
                 ${COLORS.map(color => `
-                  <td>${data.rows.reduce(
-                    (sum, row) => sum + row.quantities[color], 0
-                  )}</td>
+                  <td>${totalByColor(color)}</td>
                 `).join("")}
                 <td>${data.totalBottles}</td>
-                <td>${formatMoney(data.totalCost)}</td>
+                <td class="money">${formatMoney(data.totalCost)}</td>
               </tr>
             </tbody>
           </table>
 
-          <h2 style="margin-top:20px">
-            Ringkasan Anggaran Tiga Tahap
-          </h2>
+          <div class="keep-together">
+            <h2 style="margin-top:18px">
+              Ringkasan Anggaran Tiga Tahap
+            </h2>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Tahap</th>
-                <th>Total Biaya</th>
-                <th>Persentase</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${stageSummary}
-            </tbody>
-          </table>
+            <table>
+              <thead>
+                <tr>
+                  <th>Tahap</th>
+                  <th>Total Biaya</th>
+                  <th>Persentase</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                ${stageSummary}
+              </tbody>
+            </table>
+          </div>
         </section>
 
         <section class="section page-break">
@@ -1232,6 +1296,7 @@ if (!Array.isArray(printers)) {
                 <th colspan="5">Tahap 2</th>
                 <th colspan="5">Tahap 3</th>
               </tr>
+
               <tr>
                 ${STAGE_NAMES.map(() => `
                   <th>BK</th>
@@ -1245,29 +1310,24 @@ if (!Array.isArray(printers)) {
 
             <tbody>
               ${stageRows}
+
               <tr class="total">
                 <td colspan="2">TOTAL</td>
 
                 ${COLORS.map(color => `
-                  <td>${data.rows.reduce(
-                    (sum, row) => sum + row.stages[0][color], 0
-                  )}</td>
+                  <td>${totalStageColor(0, color)}</td>
                 `).join("")}
-                <td>${formatMoney(stageTotals[0])}</td>
+                <td class="money">${formatMoney(stageTotals[0])}</td>
 
                 ${COLORS.map(color => `
-                  <td>${data.rows.reduce(
-                    (sum, row) => sum + row.stages[1][color], 0
-                  )}</td>
+                  <td>${totalStageColor(1, color)}</td>
                 `).join("")}
-                <td>${formatMoney(stageTotals[1])}</td>
+                <td class="money">${formatMoney(stageTotals[1])}</td>
 
                 ${COLORS.map(color => `
-                  <td>${data.rows.reduce(
-                    (sum, row) => sum + row.stages[2][color], 0
-                  )}</td>
+                  <td>${totalStageColor(2, color)}</td>
                 `).join("")}
-                <td>${formatMoney(stageTotals[2])}</td>
+                <td class="money">${formatMoney(stageTotals[2])}</td>
               </tr>
             </tbody>
           </table>
@@ -1281,6 +1341,7 @@ if (!Array.isArray(printers)) {
         ${data.unsupported.length ? `
           <section class="section page-break">
             <h2>Data Printer yang Perlu Diperiksa</h2>
+
             <table>
               <thead>
                 <tr>
@@ -1289,14 +1350,9 @@ if (!Array.isArray(printers)) {
                   <th>Tipe Tinta</th>
                 </tr>
               </thead>
+
               <tbody>
-                ${data.unsupported.map(item => `
-                  <tr>
-                    <td>${escapeHTML(item.unit)}</td>
-                    <td>${escapeHTML(item.serial)}</td>
-                    <td>${escapeHTML(item.tinta)}</td>
-                  </tr>
-                `).join("")}
+                ${unsupportedRows}
               </tbody>
             </table>
           </section>
@@ -1306,13 +1362,14 @@ if (!Array.isArray(printers)) {
       </html>
     `);
 
-    printWindow.document.close();
-
     printWindow.onload = () => {
       printWindow.focus();
       printWindow.print();
     };
+
+    printWindow.document.close();
   }
+
   // =======================================================
   // REFRESH DATA
   // =======================================================
