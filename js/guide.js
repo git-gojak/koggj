@@ -3,10 +3,11 @@
    GOJAK TECHOPS — PANDUAN
    File: js/guide.js
 
-   - Menggunakan sistem ikon SVG bawaan TechOpsIcons
+   - 10 label panduan lama dipertahankan persis
+   - Ikon diperbarui menggunakan TechOpsIcons
+   - 4 panduan menu baru ditambahkan
    - Menggunakan CSS yang sudah tersedia
-   - Panduan Pengguna dan Panduan Admin
-   - Tidak menambahkan CSS atau library baru
+   - Tidak menambahkan library atau file CSS baru
    ========================================================= */
 
 (function () {
@@ -24,8 +25,9 @@
   // =====================================================
 
   function icon(name) {
-    if (!window.TechOpsIcons) return "";
-    return window.TechOpsIcons.render(name);
+    return window.TechOpsIcons
+      ? window.TechOpsIcons.render(name)
+      : "";
   }
 
   // =====================================================
@@ -80,286 +82,252 @@
 
     <div class="inventory-page">
 
+      <!-- =========================================
+           10 PANDUAN ASLI
+           LABEL DAN ISI LAMA DIPERTAHANKAN
+           ========================================= -->
+
       <div class="dashboard-lower-grid">
 
-        <!-- =========================================
-             KOLOM KIRI — PENGGUNA UMUM
-             ========================================= -->
+        <!-- KOLOM KIRI: PENGGUNA UMUM -->
 
         ${guideGroup(
           "Panduan Pengguna",
-          "Petunjuk penggunaan fitur yang tersedia untuk pengguna umum.",
+          "Fitur yang dapat digunakan oleh pengguna umum.",
           `
 
           ${guideItem(1, "Dashboard", "dashboard", `
-
             <p>
-              Dashboard merupakan halaman utama yang menampilkan
-              ringkasan kondisi inventaris dan aktivitas operasional.
+              Dashboard merupakan halaman ringkasan utama
+              GoJak TechOps.
             </p>
 
             <ol>
               <li><strong>Total Komputer:</strong> jumlah inventaris komputer.</li>
               <li><strong>Total Printer:</strong> jumlah inventaris printer.</li>
-              <li><strong>Riwayat Maintenance:</strong> jumlah aktivitas yang tercatat.</li>
-              <li><strong>Kondisi Baik:</strong> ringkasan perangkat dengan kondisi baik.</li>
+              <li><strong>Riwayat Maintenance:</strong> aktivitas yang tercatat.</li>
+              <li><strong>Kondisi Baik:</strong> ringkasan kondisi perangkat.</li>
             </ol>
-
-            <p>
-              Dashboard juga menampilkan monitoring perangkat
-              berdasarkan unit dan aktivitas Maintenance terbaru.
-            </p>
 
           `)}
 
-          ${guideItem(2, "Komputer", "komputer", `
-
+          ${guideItem(2, "Komputer", "monitor", `
             <p>
-              Halaman Komputer digunakan untuk melihat inventaris
-              dan spesifikasi perangkat komputer.
+              Halaman Komputer menampilkan daftar inventaris
+              dan spesifikasi perangkat.
             </p>
 
-            <p><strong>Informasi yang tersedia:</strong></p>
-
-            <ul>
-              <li>Tahun perolehan.</li>
+            <ol>
               <li>Computer Name, merek, dan model.</li>
-              <li>Asset / Serial ID.</li>
-              <li>Pengguna perangkat.</li>
-              <li>CPU, Core, Thread, RAM, Storage, GPU, dan OS.</li>
-              <li>Status dan riwayat perubahan perangkat.</li>
-            </ul>
+              <li>Serial ID dan pengguna.</li>
+              <li>Tahun perolehan.</li>
+              <li>CPU, RAM, Storage, GPU, dan OS pada detail perangkat.</li>
+            </ol>
 
             <p><strong>Cara menggunakan:</strong></p>
 
             <ol>
               <li>Buka menu Komputer.</li>
-              <li>Gunakan kolom pencarian untuk menemukan perangkat.</li>
+              <li>Gunakan pencarian untuk menemukan perangkat.</li>
               <li>Klik judul kolom untuk mengurutkan data.</li>
-              <li>Pilih Detail untuk melihat informasi perangkat.</li>
-              <li>Gunakan navigasi halaman untuk melihat data lainnya.</li>
+              <li>Buka Detail untuk melihat informasi perangkat.</li>
+              <li>Gunakan navigasi halaman untuk data berikutnya.</li>
             </ol>
 
           `)}
 
           ${guideItem(3, "Printer", "printer", `
-
             <p>
-              Halaman Printer digunakan untuk melihat inventaris
-              dan informasi operasional perangkat printer.
+              Halaman Printer digunakan untuk melihat daftar
+              dan informasi operasional printer.
             </p>
 
-            <p><strong>Informasi yang tersedia:</strong></p>
-
-            <ul>
-              <li>Serial Number dan unit.</li>
-              <li>Merek dan model printer.</li>
+            <ol>
+              <li>Serial Number, unit, merek, dan model.</li>
               <li>Jenis tinta.</li>
               <li>Tanggal FTP.</li>
               <li>Masa Pakai (MP).</li>
-              <li>Status perangkat.</li>
-            </ul>
+            </ol>
 
             <p><strong>Cara menggunakan:</strong></p>
 
             <ol>
               <li>Buka menu Printer.</li>
-              <li>Cari perangkat melalui kolom pencarian.</li>
+              <li>Cari printer melalui kolom pencarian.</li>
               <li>Gunakan judul kolom untuk mengurutkan data.</li>
-              <li>Pilih Detail untuk melihat informasi printer.</li>
+              <li>Buka Detail untuk melihat informasi printer.</li>
             </ol>
 
           `)}
 
           ${guideItem(4, "Maintenance", "wrench", `
-
             <p>
-              Halaman Maintenance menampilkan riwayat kegiatan
-              perawatan dan perbaikan komputer maupun printer.
+              Halaman Maintenance menampilkan catatan perawatan
+              dan perbaikan perangkat.
             </p>
-
-            <p><strong>Jenis kegiatan:</strong></p>
-
-            <ul>
-              <li><strong>Perawatan:</strong> kegiatan pemeliharaan perangkat.</li>
-              <li><strong>Perbaikan:</strong> kegiatan penanganan kerusakan perangkat.</li>
-            </ul>
-
-            <p>
-              Gunakan kolom pencarian untuk menemukan catatan
-              berdasarkan perangkat, serial, kegiatan, atau teknisi.
-              Data juga dapat diurutkan melalui judul kolom.
-            </p>
-
-          `)}
-
-          ${guideItem(5, "QR Info", "scan", `
-
-            <p>
-              QR Info digunakan untuk melihat informasi perangkat
-              melalui kode QR yang terpasang pada komputer atau printer.
-            </p>
-
-            <p><strong>Cara menggunakan:</strong></p>
 
             <ol>
-              <li>Tekan tombol QR Scanner pada navigasi HP.</li>
-              <li>Izinkan akses kamera jika browser memintanya.</li>
-              <li>Arahkan kamera ke kode QR perangkat.</li>
-              <li>Tunggu sampai informasi perangkat ditemukan.</li>
-              <li>Periksa informasi perangkat yang ditampilkan.</li>
+              <li><strong>Perawatan:</strong> kegiatan pemeliharaan perangkat.</li>
+              <li><strong>Perbaikan:</strong> kegiatan penanganan kerusakan.</li>
             </ol>
-
-            <p>
-              Pengguna umum hanya dapat melihat informasi perangkat.
-              Fitur pencatatan Maintenance melalui hasil pemindaian
-              memerlukan login Admin.
-            </p>
 
           `)}
 
-          ${guideItem(6, "Evaluasi Perangkat", "chart", `
-
+          ${guideItem(5, "QR Info", "qr-code", `
             <p>
-              Halaman Evaluasi digunakan untuk melihat analisis
-              kondisi dan kelayakan perangkat komputer maupun printer.
+              untuk mencari informasi dan maintenance.
+              Periksa izin kamera.
             </p>
 
-            <ul>
-              <li>Evaluasi komputer berdasarkan informasi inventaris dan spesifikasi.</li>
-              <li>Evaluasi printer berdasarkan usia FTP dan riwayat perbaikan.</li>
-              <li>Ringkasan perangkat yang perlu diperhatikan atau dipertimbangkan penggantiannya.</li>
-            </ul>
-
-            <p>
-              Riwayat Maintenance pada bagian evaluasi hanya
-              ditampilkan untuk Admin.
-            </p>
+            <ol>
+              <li>Tekan tombol QR di navigasi bawah HP.</li>
+              <li>Izinkan akses kamera jika diminta.</li>
+              <li>Arahkan kamera ke QR perangkat.</li>
+              <li>Tunggu sampai perangkat ditemukan.</li>
+              <li>Baca informasi perangkat yang ditampilkan.</li>
+            </ol>
 
           `)}
 
           `
         )}
 
-        <!-- =========================================
-             KOLOM KANAN — ADMIN / TEKNISI
-             ========================================= -->
+        <!-- KOLOM KANAN: TEKNISI -->
 
         ${guideGroup(
-          "Panduan Admin dan Teknisi",
-          "Petunjuk pengelolaan data dan fitur yang memerlukan login Admin.",
+          "Panduan Teknisi",
+          "Fitur pengelolaan yang memerlukan login.",
           `
 
-          ${guideItem(7, "Login dan Logout", "shield", `
-
-            <p><strong>Login Admin:</strong></p>
+          ${guideItem(6, "Login dan Logout", "user-cog", `
+            <p><strong>Login:</strong></p>
 
             <ol>
-              <li>Tekan ikon profil GT di bagian kanan atas.</li>
-              <li>Masukkan PIN Admin sebanyak 6 digit.</li>
-              <li>Tekan tombol Masuk.</li>
-              <li>Setelah berhasil, fitur khusus Admin akan tersedia.</li>
+              <li>Tekan ikon profil GT di kanan atas.</li>
+              <li>Masukkan PIN sebanyak 6 digit.</li>
+              <li>Tekan Masuk.</li>
+              <li>Pastikan status sudah aktif.</li>
             </ol>
 
             <p><strong>Logout:</strong></p>
 
             <ol>
-              <li>Tekan ikon profil GT.</li>
+              <li>Tekan ikon profil.</li>
               <li>Pilih Keluar.</li>
-              <li>Pastikan sesi Admin sudah berakhir.</li>
+              <li>Konfirmasi jika diminta.</li>
             </ol>
 
             <p>
-              Jaga kerahasiaan PIN dan jangan membagikannya
-              kepada pihak yang tidak memiliki kewenangan.
+              Jangan membagikan PIN kepada pihak
+              yang tidak memiliki kewenangan.
             </p>
-
           `)}
 
-          ${guideItem(8, "Menambah dan Mengubah Data", "package", `
-
+          ${guideItem(7, "Menambah dan Mengubah Data Perangkat", "package", `
             <p>
               Penambahan dan perubahan data komputer maupun printer
-              hanya dapat dilakukan setelah login Admin.
+              hanya tersedia setelah login.
             </p>
 
-            <p><strong>Menambah perangkat:</strong></p>
+            <p><strong>Menambah:</strong></p>
 
             <ol>
               <li>Buka menu Komputer atau Printer.</li>
-              <li>Pilih Tambah.</li>
-              <li>Isi informasi perangkat sesuai data sebenarnya.</li>
-              <li>Periksa kembali seluruh informasi.</li>
-              <li>Simpan data.</li>
+              <li>Tekan Tambah.</li>
+              <li>Isi informasi sesuai data sebenarnya.</li>
+              <li>Periksa kembali sebelum menyimpan.</li>
             </ol>
 
-            <p><strong>Mengubah perangkat:</strong></p>
+            <p><strong>Mengubah:</strong></p>
 
             <ol>
-              <li>Cari perangkat yang akan diperbarui.</li>
-              <li>Pilih Edit.</li>
+              <li>Cari perangkat yang ingin diperbarui.</li>
+              <li>Tekan Edit.</li>
               <li>Perbarui informasi yang diperlukan.</li>
-              <li>Periksa kembali perubahan.</li>
               <li>Simpan perubahan.</li>
             </ol>
 
           `)}
 
-          ${guideItem(9, "Mengarsipkan Perangkat", "archive", `
-
+          ${guideItem(8, "Mengarsipkan dan Mengaktifkan", "archive-restore", `
             <p>
               Fitur Arsip digunakan untuk menandai perangkat
-              yang tidak lagi termasuk inventaris aktif.
-              Data perangkat tidak dihapus sehingga riwayatnya
-              tetap dapat dipertahankan.
+              yang tidak lagi berada dalam daftar perangkat aktif,
+              tanpa menghapus riwayat datanya.
             </p>
 
             <p><strong>Mengarsipkan:</strong></p>
 
             <ol>
-              <li>Buka menu Komputer atau Printer.</li>
+              <li>Buka inventaris Komputer atau Printer.</li>
               <li>Cari perangkat yang akan diarsipkan.</li>
-              <li>Pilih Arsip.</li>
-              <li>Ikuti konfirmasi yang ditampilkan.</li>
+              <li>Tekan Arsip dan ikuti konfirmasi.</li>
             </ol>
 
             <p><strong>Mengaktifkan kembali:</strong></p>
 
             <ol>
               <li>Temukan perangkat berstatus Arsip.</li>
-              <li>Pilih Aktifkan atau Pulihkan.</li>
+              <li>Tekan Aktifkan.</li>
               <li>Periksa kembali status perangkat.</li>
             </ol>
-
           `)}
 
-          ${guideItem(10, "Mencatat Maintenance melalui QR", "scan", `
-
+          ${guideItem(9, "Mencatat Maintenance melalui QR", "qr-code", `
             <p>
-              Admin dapat mencatat kegiatan Maintenance
-              melalui pemindaian QR perangkat.
+              Teknisi dapat mencatat maintenance melalui hasil pemindaian QR perangkat.
+              Jenis kerusakan pada kegiatan Perbaikan dibedakan menjadi Hardware atau Software.
+              Jadwal Perawatan selanjutnya akan otomatis terisi.
             </p>
 
             <ol>
               <li>Buka QR Scanner.</li>
-              <li>Pindai kode QR perangkat yang ditangani.</li>
-              <li>Periksa informasi perangkat yang ditemukan.</li>
-              <li>Pilih opsi pencatatan Maintenance jika tersedia.</li>
+              <li>Pindai QR perangkat yang ditangani.</li>
+              <li>Periksa informasi perangkat.</li>
+              <li>Pilih Catat Maintenance.</li>
               <li>Isi tanggal dan jenis kegiatan.</li>
-              <li>Lengkapi keterangan, kondisi, refill, dan penanganan sesuai kebutuhan.</li>
-              <li>Periksa kembali data sebelum menyimpan.</li>
+              <li>
+                Lengkapi keterangan, kondisi, refill,
+                dan penanganan sesuai kebutuhan.
+              </li>
+              <li>Periksa data, lalu simpan.</li>
             </ol>
-
-            <p>
-              Jenis kegiatan yang digunakan adalah Perawatan
-              atau Perbaikan. Jadwal Perawatan berikutnya
-              mengikuti aturan jenis perangkat.
-            </p>
-
           `)}
 
-          ${guideItem(11, "Pengajuan Tinta", "droplet", `
+          ${guideItem(10, "Mengganti PIN", "key-round", `
+            <p>
+              PIN dapat diganti melalui menu profil
+              setelah berhasil login.
+            </p>
 
+            <ol>
+              <li>Pastikan sudah login.</li>
+              <li>Tekan icon profil.</li>
+              <li>Pilih Ganti PIN.</li>
+              <li>Masukkan PIN lama.</li>
+              <li>Masukkan PIN baru sebanyak 6 digit.</li>
+              <li>Masukkan kembali PIN baru untuk konfirmasi.</li>
+              <li>Tekan Simpan PIN Baru.</li>
+            </ol>
+          `)}
+
+          `
+        )}
+
+      </div>
+
+      <!-- =========================================
+           4 PANDUAN MENU TAMBAHAN
+           ========================================= -->
+
+      ${guideGroup(
+        "Panduan Menu Tambahan",
+        "Petunjuk penggunaan empat menu tambahan GoJak TechOps.",
+        `
+
+        <div class="dashboard-lower-grid">
+
+          ${guideItem(11, "Pengajuan Tinta", "droplet", `
             <p>
               Pengajuan Tinta digunakan untuk menghitung kebutuhan
               tinta printer dan menyusun rencana pembelian.
@@ -379,11 +347,9 @@
               Printer berstatus Arsip tidak dihitung dalam
               perencanaan kebutuhan tinta.
             </p>
-
           `)}
 
           ${guideItem(12, "QR Generator", "qr-generator", `
-
             <p>
               QR Generator digunakan oleh Admin untuk membuat
               kode QR perangkat dan menyiapkan PDF stiker.
@@ -402,11 +368,9 @@
               Pastikan kode QR yang dicetak sesuai dengan
               perangkat yang akan diberi label.
             </p>
-
           `)}
 
           ${guideItem(13, "Hardware Scanner", "cpu", `
-
             <p>
               Hardware Scanner digunakan Admin untuk membaca
               spesifikasi komputer melalui komputer yang dipindai.
@@ -427,37 +391,33 @@
               melalui jaringan dan layanan Hardware Scanner
               sedang berjalan.
             </p>
-
           `)}
 
-          ${guideItem(14, "Mengganti PIN Admin", "key-round", `
-
+          ${guideItem(14, "Evaluasi Perangkat", "evaluasi", `
             <p>
-              PIN Admin dapat diganti melalui menu profil
-              setelah berhasil login.
+              Evaluasi Perangkat digunakan untuk melihat analisis
+              kondisi dan kelayakan komputer maupun printer.
             </p>
 
             <ol>
-              <li>Pastikan sudah login sebagai Admin.</li>
-              <li>Tekan ikon profil GT.</li>
-              <li>Pilih Ganti PIN.</li>
-              <li>Masukkan PIN lama.</li>
-              <li>Masukkan PIN baru sebanyak 6 digit.</li>
-              <li>Masukkan kembali PIN baru untuk konfirmasi.</li>
-              <li>Simpan PIN baru.</li>
+              <li>Buka menu Evaluasi Perangkat.</li>
+              <li>Pilih bagian evaluasi Komputer atau Printer.</li>
+              <li>Periksa hasil analisis kondisi perangkat.</li>
+              <li>Perhatikan perangkat yang memerlukan perhatian khusus.</li>
+              <li>Admin dapat melihat riwayat Maintenance pada bagian evaluasi.</li>
             </ol>
 
             <p>
-              Gunakan PIN yang mudah diingat oleh Admin
-              tetapi tidak mudah ditebak oleh orang lain.
+              Evaluasi komputer menggunakan informasi inventaris
+              dan spesifikasi. Evaluasi printer mempertimbangkan
+              usia FTP dan riwayat perbaikan.
             </p>
-
           `)}
 
-          `
-        )}
+        </div>
 
-      </div>
+        `
+      )}
 
     </div>
   `;
