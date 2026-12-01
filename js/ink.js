@@ -412,6 +412,107 @@
       0
     );
   }
+     // =======================================================
+  // RINGKASAN PEMBELIAN PER TAHAP
+  // =======================================================
+
+  function getStageTypeSummary(rows, stageIndex) {
+    const summary = new Map();
+
+    rows.forEach(row => {
+      if (!summary.has(row.type)) {
+        summary.set(row.type, {
+          type: row.type,
+          quantities: { BK: 0, C: 0, M: 0, Y: 0 },
+          total: 0
+        });
+      }
+
+      const item = summary.get(row.type);
+      const stage = row.stages[stageIndex];
+
+      COLORS.forEach(color => {
+        item.quantities[color] += stage[color];
+        item.total += stage[color] * PRICES[row.type][color];
+      });
+    });
+
+    return [...summary.values()].sort(
+      (a, b) => a.type.localeCompare(b.type)
+    );
+  }
+
+  function renderStageSummaryHTML(rows, stageIndex, pdfMode = false) {
+    const summary = getStageTypeSummary(rows, stageIndex);
+
+    const summaryRows = summary.map(item => {
+      const bottles = COLORS.reduce(
+        (sum, color) => sum + item.quantities[color],
+        0
+      );
+
+      return `
+        <tr>
+          <td><strong>${escapeHTML(item.type)}</strong></td>
+          ${COLORS.map(color => `
+            <td>${formatNumber(item.quantities[color])}</td>
+          `).join("")}
+          <td>${formatNumber(bottles)}</td>
+          <td><strong>${formatMoney(item.total)}</strong></td>
+        </tr>
+      `;
+    }).join("");
+
+    const totalColor = color => summary.reduce(
+      (sum, item) => sum + item.quantities[color],
+      0
+    );
+
+    const totalBottles = COLORS.reduce(
+      (sum, color) => sum + totalColor(color),
+      0
+    );
+
+    const totalCost = summary.reduce(
+      (sum, item) => sum + item.total,
+      0
+    );
+
+    return `
+      <div class="ink-stage-summary">
+        <h4>Ringkasan Pembelian</h4>
+
+        <table class="${pdfMode ? "stage-summary-table" : "inventory-table"}">
+          <thead>
+            <tr>
+              <th>Tipe</th>
+              <th>BK</th>
+              <th>C</th>
+              <th>M</th>
+              <th>Y</th>
+              <th>Total Botol</th>
+              <th>Biaya</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${summaryRows || `
+              <tr><td colspan="7">Belum ada data.</td></tr>
+            `}
+
+            <tr class="total">
+              <td>TOTAL</td>
+              ${COLORS.map(color => `
+                <td>${formatNumber(totalColor(color))}</td>
+              `).join("")}
+              <td>${formatNumber(totalBottles)}</td>
+              <td>${formatMoney(totalCost)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
 
   // =======================================================
   // TABEL RINCIAN SATU TAHAP
@@ -512,16 +613,27 @@
 
     const stageTotals = getStageTotals(data.rows);
 
-    const stageSections = STAGE_NAMES.map((name, index) => `
+        const stageSections = STAGE_NAMES.map((name, index) => `
       <div class="glass-card ink-stage-card" style="padding:14px;margin-top:12px">
+
         <div class="card-heading">
           <h3>${name}</h3>
-          <p>Anggaran tahap: <strong>${formatMoney(stageTotals[index])}</strong></p>
+          <p>
+            Anggaran tahap:
+            <strong>${formatMoney(stageTotals[index])}</strong>
+          </p>
+        </div>
+
+        ${renderStageSummaryHTML(data.rows, index)}
+
+        <div class="card-heading" style="margin-top:18px">
+          <h4>Rincian Kebutuhan per Unit</h4>
         </div>
 
         <div class="inventory-table-wrap">
           ${renderStageTableHTML(data.rows, index)}
         </div>
+
       </div>
     `).join("");
 
@@ -751,13 +863,22 @@
 
     const stageTotals = getStageTotals(data.rows);
 
+    
     const stageSections = STAGE_NAMES.map((name, index) => `
       <div class="stage-block">
+
         <h3>${name} — ${formatMoney(stageTotals[index])}</h3>
+
+        ${renderStageSummaryHTML(data.rows, index, true)}
+
+        <h4 class="stage-detail-heading">
+          Rincian Kebutuhan per Unit
+        </h4>
+
         ${renderStageTableHTML(data.rows, index, true)}
+
       </div>
     `).join("");
-
     const stageSummary = stageTotals.map((total, index) => `
       <tr>
         <td>${STAGE_NAMES[index]}</td>
@@ -922,6 +1043,45 @@
             width: 20%;
             font-size: 7px;
             white-space: nowrap;
+          }
+
+                    .stage-summary-table {
+            width: 100%;
+            table-layout: fixed;
+            font-size: 8px;
+            margin-top: 5px;
+          }
+
+          .stage-summary-table th,
+          .stage-summary-table td {
+            padding: 5px 3px;
+          }
+
+          .stage-summary-table th:first-child,
+          .stage-summary-table td:first-child {
+            width: 13%;
+            text-align: left;
+          }
+
+          .stage-summary-table th:last-child,
+          .stage-summary-table td:last-child {
+            width: 21%;
+          }
+
+          .stage-summary-table td:last-child {
+            font-size: 7px;
+            white-space: nowrap;
+          }
+
+          .ink-stage-summary {
+            margin-top: 10px;
+          }
+
+          .ink-stage-summary h4,
+          .stage-detail-heading {
+            font-size: 9px;
+            margin: 8px 0 5px;
+            color: #1e3a5f;
           }
 
           .note {
@@ -1369,9 +1529,9 @@
         data.totalBottles, data.totalCost
       ];
 
-      COLORS.forEach((color, index) => {
-        const qtyColumn = [2, 5, 8, 11][index] + 1;
-        const subColumn = [4, 7, 10, 13][index] + 1;
+        COLORS.forEach((color, index) => {
+        const qtyColumn = [2, 5, 8, 11][index];
+        const subColumn = [4, 7, 10, 13][index];
 
         recapTotals[qtyColumn] = data.rows.reduce(
           (sum, row) => sum + row.quantities[color], 0
@@ -1494,7 +1654,110 @@
 
       plan.autoFilter = { from: "A4", to: "X4" };
       styleExcelBody(plan);
+       
+      // SHEET 4 — RINGKASAN PEMBELIAN EMPAT TAHAP
 
+      const stageSummarySheet = workbook.addWorksheet(
+        "04 Ringkasan Tahap"
+      );
+
+      const stageSummaryHeaders = [
+        "Tahap",
+        "Tipe Tinta",
+        "BK",
+        "C",
+        "M",
+        "Y",
+        "Total Botol",
+        "Total Biaya"
+      ];
+
+      prepareExcelSheet(
+        stageSummarySheet,
+        "RINGKASAN PEMBELIAN EMPAT TAHAP",
+        stageSummaryHeaders.length
+      );
+
+      stageSummarySheet.addRow([]);
+      stageSummarySheet.addRow(stageSummaryHeaders);
+      styleExcelHeader(stageSummarySheet.getRow(4));
+
+      STAGE_NAMES.forEach((stageName, stageIndex) => {
+        const summary = getStageTypeSummary(data.rows, stageIndex);
+
+        summary.forEach(item => {
+          const bottles = COLORS.reduce(
+            (sum, color) => sum + item.quantities[color],
+            0
+          );
+
+          stageSummarySheet.addRow([
+            stageName,
+            item.type,
+            item.quantities.BK,
+            item.quantities.C,
+            item.quantities.M,
+            item.quantities.Y,
+            bottles,
+            item.total
+          ]);
+        });
+
+        const totalColor = color => summary.reduce(
+          (sum, item) => sum + item.quantities[color],
+          0
+        );
+
+        const totalBottles = COLORS.reduce(
+          (sum, color) => sum + totalColor(color),
+          0
+        );
+
+        const totalCost = summary.reduce(
+          (sum, item) => sum + item.total,
+          0
+        );
+
+        const totalRow = stageSummarySheet.addRow([
+          `${stageName} TOTAL`,
+          "",
+          totalColor("BK"),
+          totalColor("C"),
+          totalColor("M"),
+          totalColor("Y"),
+          totalBottles,
+          totalCost
+        ]);
+
+        totalRow.font = { bold: true };
+
+        totalRow.eachCell(cell => {
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: "FFE8F0FA" }
+          };
+        });
+      });
+
+      stageSummarySheet.columns = [
+        { width: 20 },
+        { width: 15 },
+        { width: 12 },
+        { width: 12 },
+        { width: 12 },
+        { width: 12 },
+        { width: 16 },
+        { width: 20 }
+      ];
+
+      stageSummarySheet.getColumn(8).numFmt = '"Rp" #,##0';
+
+      [3, 4, 5, 6, 7].forEach(col => {
+        stageSummarySheet.getColumn(col).numFmt = "#,##0";
+      });
+
+      styleExcelBody(stageSummarySheet);
       const buffer = await workbook.xlsx.writeBuffer();
 
       const blob = new Blob([buffer], {
