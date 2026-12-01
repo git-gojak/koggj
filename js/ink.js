@@ -1047,7 +1047,6 @@
 
       <body>
         <div class="header">
-          <h1>GOJAK TECHOPS</h1>
           <h2>Pengajuan Kebutuhan Tinta Printer</h2>
           <p class="muted">Data dibuat: ${escapeHTML(generatedAt)}</p>
         </div>
@@ -1120,7 +1119,7 @@
           </table>
         </section>
 
-        <section class="section page-break">
+        <section class="section">
           <h2>C. Rencana Pembelian Empat Tahap</h2>
           <p class="muted">
             Rincian jumlah tinta dan anggaran untuk setiap tahap pengadaan.
