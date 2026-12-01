@@ -820,22 +820,27 @@
 
     
    const stageSections = STAGE_NAMES.map((name, index) => `
-  <div class="stage-block">
-    <h3>${name} — ${formatMoney(stageTotals[index])}</h3>
+  <div style="
+    border:1px solid #cfd4d8;
+    padding:12px;
+    margin:12px 0;
+    background:#fff;
+    page-break-inside:avoid;
+  ">
+    <h3 style="
+      margin:0 0 6px;
+      color:#263f59;
+    ">
+      ${name} — ${formatMoney(stageTotals[index])}
+    </h3>
+
+    <p style="margin:0 0 10px;color:#64748b;font-size:11px">
+      Ringkasan Pembelian
+    </p>
+
     ${renderStageSummaryHTML(data.rows, index, true)}
   </div>
 `).join("");
-    const stageSummary = stageTotals.map((total, index) => `
-      <tr>
-        <td>${STAGE_NAMES[index]}</td>
-        <td class="money">${formatMoney(total)}</td>
-        <td>
-          ${data.totalCost
-            ? (total / data.totalCost * 100).toFixed(2) + "%"
-            : "0%"}
-        </td>
-      </tr>
-    `).join("");
 
     const totalByColor = color =>
       data.rows.reduce((sum, row) => sum + row.quantities[color], 0);
