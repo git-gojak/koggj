@@ -339,12 +339,6 @@
     root.innerHTML = `
       <div class="inventory-page">
         <div class="inventory-heading">
-          <div>
-            <div class="inventory-eyebrow">PROCUREMENT</div>
-            <h2>Pengajuan Tinta</h2>
-            <p>Perencanaan kebutuhan dan pembelian tinta printer.</p>
-          </div>
-
           <button
             class="inventory-button"
             id="inkRefreshButton"
@@ -482,6 +476,8 @@
       <div class="ink-stage-summary">
         <h4>Ringkasan Pembelian</h4>
 
+               ${pdfMode ? "" : '<div class="inventory-table-wrap">'}
+
         <table class="${pdfMode ? "stage-summary-table" : "inventory-table"}">
           <thead>
             <tr>
@@ -490,7 +486,7 @@
               <th>C</th>
               <th>M</th>
               <th>Y</th>
-              <th>Total Botol</th>
+              <th>Total Tinta</th>
               <th>Biaya</th>
             </tr>
           </thead>
@@ -510,6 +506,8 @@
             </tr>
           </tbody>
         </table>
+
+        ${pdfMode ? "" : "</div>"}
       </div>
     `;
   }
@@ -613,29 +611,21 @@
 
     const stageTotals = getStageTotals(data.rows);
 
-        const stageSections = STAGE_NAMES.map((name, index) => `
-      <div class="glass-card ink-stage-card" style="padding:14px;margin-top:12px">
+       const stageSections = STAGE_NAMES.map((name, index) => `
+  <div class="glass-card ink-stage-card" style="padding:14px;margin-top:12px">
 
-        <div class="card-heading">
-          <h3>${name}</h3>
-          <p>
-            Anggaran tahap:
-            <strong>${formatMoney(stageTotals[index])}</strong>
-          </p>
-        </div>
+    <div class="card-heading">
+      <h3>${name}</h3>
+      <p>
+        Anggaran:
+        <strong>${formatMoney(stageTotals[index])}</strong>
+      </p>
+    </div>
 
-        ${renderStageSummaryHTML(data.rows, index)}
+    ${renderStageSummaryHTML(data.rows, index)}
 
-        <div class="card-heading" style="margin-top:18px">
-          <h4>Rincian Kebutuhan per Unit</h4>
-        </div>
-
-        <div class="inventory-table-wrap">
-          ${renderStageTableHTML(data.rows, index)}
-        </div>
-
-      </div>
-    `).join("");
+  </div>
+`).join("");
 
     const unsupportedRows = data.unsupported.map(item => `
       <tr>
@@ -659,7 +649,7 @@
         <article class="stat-card">
           <div class="stat-icon blue"><i data-lucide="package"></i></div>
           <div class="stat-info">
-            <span>Total Botol</span>
+            <span>Total Tinta</span>
             <strong>${formatNumber(data.totalBottles)}</strong>
             <small>Kebutuhan keseluruhan</small>
           </div>
@@ -697,7 +687,7 @@
               <tr>
                 <th>Unit</th><th>Tipe</th><th>Printer</th>
                 <th>BK</th><th>C</th><th>M</th><th>Y</th>
-                <th>Total Botol</th><th>Total Biaya</th>
+                <th>Total Tinta</th><th>Total Biaya</th>
               </tr>
             </thead>
             <tbody>
@@ -724,7 +714,7 @@
             <thead>
               <tr>
                 <th>Tipe</th><th>Printer</th><th>BK</th><th>C</th>
-                <th>M</th><th>Y</th><th>Total Botol</th><th>Total Biaya</th>
+                <th>M</th><th>Y</th><th>Total Tinta</th><th>Total Biaya</th>
               </tr>
             </thead>
             <tbody>${summaryRows || ""}</tbody>
@@ -738,7 +728,7 @@
           <h3>C. Rencana Pembelian Empat Tahap</h3>
           <p>
             Setiap tahap ditampilkan dalam tabel tersendiri agar lebih mudah
-            dibaca melalui HP.
+            dibaca.
           </p>
         </div>
 
@@ -864,21 +854,12 @@
     const stageTotals = getStageTotals(data.rows);
 
     
-    const stageSections = STAGE_NAMES.map((name, index) => `
-      <div class="stage-block">
-
-        <h3>${name} — ${formatMoney(stageTotals[index])}</h3>
-
-        ${renderStageSummaryHTML(data.rows, index, true)}
-
-        <h4 class="stage-detail-heading">
-          Rincian Kebutuhan per Unit
-        </h4>
-
-        ${renderStageTableHTML(data.rows, index, true)}
-
-      </div>
-    `).join("");
+   const stageSections = STAGE_NAMES.map((name, index) => `
+  <div class="stage-block">
+    <h3>${name} — ${formatMoney(stageTotals[index])}</h3>
+    ${renderStageSummaryHTML(data.rows, index, true)}
+  </div>
+`).join("");
     const stageSummary = stageTotals.map((total, index) => `
       <tr>
         <td>${STAGE_NAMES[index]}</td>
@@ -1120,7 +1101,7 @@
             <strong>${formatNumber(data.activeCount)}</strong>
           </div>
           <div class="summary-card">
-            Total Botol
+            Total Tinta
             <strong>${formatNumber(data.totalBottles)}</strong>
           </div>
           <div class="summary-card">
@@ -1136,7 +1117,7 @@
               <tr>
                 <th>Unit</th><th>Tipe</th><th>Printer</th>
                 <th>BK</th><th>C</th><th>M</th><th>Y</th>
-                <th>Total Botol</th><th>Total Biaya</th>
+                <th>Total Tinta</th><th>Total Biaya</th>
               </tr>
             </thead>
             <tbody>
@@ -1158,7 +1139,7 @@
             <thead>
               <tr>
                 <th>Tipe</th><th>Printer</th><th>BK</th><th>C</th>
-                <th>M</th><th>Y</th><th>Total Botol</th><th>Total Biaya</th>
+                <th>M</th><th>Y</th><th>Total Tinta</th><th>Total Biaya</th>
               </tr>
             </thead>
             <tbody>
@@ -1425,7 +1406,7 @@
         "C Qty", "Harga C", "Subtotal C",
         "M Qty", "Harga M", "Subtotal M",
         "Y Qty", "Harga Y", "Subtotal Y",
-        "Total Botol", "Total Biaya"
+        "Total Tinta", "Total Biaya"
       ];
 
       prepareExcelSheet(detail, "RINCIAN PENGAJUAN TINTA", detailHeaders.length);
@@ -1499,7 +1480,7 @@
         "C Qty", "Harga C", "Subtotal C",
         "M Qty", "Harga M", "Subtotal M",
         "Y Qty", "Harga Y", "Subtotal Y",
-        "Total Botol", "Total Biaya"
+        "Total Tinta", "Total Biaya"
       ];
 
       prepareExcelSheet(recap, "REKAPITULASI KEBUTUHAN TINTA", recapHeaders.length);
@@ -1560,105 +1541,11 @@
 
       recap.autoFilter = { from: "A4", to: "P4" };
       styleExcelBody(recap);
-
-      // SHEET 3 — RENCANA PEMBELIAN EMPAT TAHAP
-
-      const plan = workbook.addWorksheet("03 Rencana Pembelian");
-
-      const planHeaders = [
-        "Unit",
-        "Tipe",
-        ...STAGE_NAMES.flatMap((name, index) => [
-          `T${index + 1} BK`,
-          `T${index + 1} C`,
-          `T${index + 1} M`,
-          `T${index + 1} Y`,
-          `T${index + 1} Biaya`
-        ]),
-        "Total Botol",
-        "Total Biaya"
-      ];
-
-      prepareExcelSheet(plan, "RENCANA PEMBELIAN EMPAT TAHAP", planHeaders.length);
-      plan.addRow([]);
-      plan.addRow(planHeaders);
-      styleExcelHeader(plan.getRow(4));
-
-      data.rows.forEach(row => {
-        const stageValues = row.stages.flatMap(stage => {
-          const cost = COLORS.reduce(
-            (sum, color) =>
-              sum + stage[color] * PRICES[row.type][color],
-            0
-          );
-
-          return [stage.BK, stage.C, stage.M, stage.Y, cost];
-        });
-
-        plan.addRow([
-          row.unit,
-          row.type,
-          ...stageValues,
-          getRowBottleCount(row),
-          getRowCost(row)
-        ]);
-      });
-
-      const stageTotals = getStageTotals(data.rows);
-
-      const planTotals = [
-        "TOTAL",
-        "",
-        ...STAGE_NAMES.flatMap((name, stageIndex) => [
-          ...COLORS.map(color =>
-            data.rows.reduce(
-              (sum, row) => sum + row.stages[stageIndex][color],
-              0
-            )
-          ),
-          stageTotals[stageIndex]
-        ]),
-        data.totalBottles,
-        data.totalCost
-      ];
-
-      addExcelTotal(plan, planTotals);
-
-      plan.columns = [
-        { width: 22 },
-        { width: 10 },
-        ...STAGE_NAMES.flatMap(() => [
-          { width: 8 },
-          { width: 8 },
-          { width: 8 },
-          { width: 8 },
-          { width: 16 }
-        ]),
-        { width: 13 },
-        { width: 18 }
-      ];
-
-      [7, 12, 17, 22, 24].forEach(col => {
-        plan.getColumn(col).numFmt = '"Rp" #,##0';
-      });
-
-      [
-        3, 4, 5, 6,
-        8, 9, 10, 11,
-        13, 14, 15, 16,
-        18, 19, 20, 21,
-        23
-      ].forEach(col => {
-        plan.getColumn(col).numFmt = "#,##0";
-      });
-
-      plan.autoFilter = { from: "A4", to: "X4" };
-      styleExcelBody(plan);
-       
-      // SHEET 4 — RINGKASAN PEMBELIAN EMPAT TAHAP
+     
+      // SHEET 3 — RINGKASAN PEMBELIAN EMPAT TAHAP
 
       const stageSummarySheet = workbook.addWorksheet(
-        "04 Ringkasan Tahap"
+        "03 Ringkasan Tahap"
       );
 
       const stageSummaryHeaders = [
@@ -1668,7 +1555,7 @@
         "C",
         "M",
         "Y",
-        "Total Botol",
+        "Total Tinta",
         "Total Biaya"
       ];
 
