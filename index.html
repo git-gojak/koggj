@@ -40,113 +40,94 @@
 
     <div class="sidebar-label">MENU UTAMA</div>
 
-    <nav class="side-nav" aria-label="Menu utama">
+<nav class="side-nav" aria-label="Menu utama">
 
-      <button class="nav-item active" data-page="dashboard" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="3" width="8" height="8" rx="1.5"/>
-            <rect x="13" y="3" width="8" height="5" rx="1.5"/>
-            <rect x="13" y="10" width="8" height="11" rx="1.5"/>
-            <rect x="3" y="13" width="8" height="8" rx="1.5"/>
-          </svg>
-        </span>
-        <span>Dashboard</span>
-      </button>
+  <button class="nav-item active" data-page="dashboard" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#dashboard"></use>
+      </svg>
+    </span>
+    <span>Dashboard</span>
+  </button>
 
-      <button class="nav-item" data-page="computers" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="4" width="18" height="13" rx="2"/>
-            <path d="M8 21h8M12 17v4"/>
-          </svg>
-        </span>
-        <span>Komputer</span>
-      </button>
+  <button class="nav-item" data-page="computers" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#monitor"></use>
+      </svg>
+    </span>
+    <span>Komputer</span>
+  </button>
 
-      <button class="nav-item" data-page="printers" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 9V3h12v6"/>
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-            <path d="M6 14h12v7H6z"/>
-            <path d="M18 12h.01"/>
-          </svg>
-        </span>
-        <span>Printer</span>
-      </button>
+  <button class="nav-item" data-page="printers" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#printer"></use>
+      </svg>
+    </span>
+    <span>Printer</span>
+  </button>
 
-      <!-- QR GENERATOR - ADMIN -->
-      <button
-        class="nav-item"
-        data-page="qr-generator"
-        data-admin-only
-        hidden
-        type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1"/>
-            <rect x="14" y="3" width="7" height="7" rx="1"/>
-            <rect x="3" y="14" width="7" height="7" rx="1"/>
-            <path d="M14 14h3v3h-3zM19 14v2M14 19h2M19 19h2v2h-2"/>
-          </svg>
-        </span>
-        <span>QR Generator</span>
-      </button>
+  <!-- QR GENERATOR - ADMIN -->
+  <button
+    class="nav-item"
+    data-page="qr-generator"
+    data-admin-only
+    hidden
+    type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#qr-code"></use>
+      </svg>
+    </span>
+    <span>QR Generator</span>
+  </button>
 
-      <button class="nav-item" data-page="maintenance" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 12l-2-2z"/>
-          </svg>
-        </span>
-        <span>Maintenance</span>
-      </button>
-      
-      <!-- PENGAJUAN TINTA - ADMIN -->
-      <button
-        class="nav-item"
-        data-page="ink-request"
-        data-admin-only
-        hidden
-        type="button">
+  <button class="nav-item" data-page="maintenance" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#wrench"></use>
+      </svg>
+    </span>
+    <span>Maintenance</span>
+  </button>
 
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-            <path d="M14 2v6h6M8 13h8M8 17h8"/>
-          </svg>
-        </span>
+  <!-- PENGAJUAN TINTA - ADMIN -->
+  <button
+    class="nav-item"
+    data-page="ink-request"
+    data-admin-only
+    hidden
+    type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#droplet"></use>
+      </svg>
+    </span>
+    <span>Pengajuan Tinta</span>
+  </button>
 
-        <span>Pengajuan Tinta</span>
-      </button>
+  <button class="nav-item" data-page="connectivity" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#wifi"></use>
+      </svg>
+    </span>
+    <span>Evaluasi</span>
+  </button>
 
+  <!-- PANDUAN -->
+  <button class="nav-item" data-page="guide" type="button">
+    <span class="nav-icon">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <use href="./icons/ui.svg#book-open"></use>
+      </svg>
+    </span>
+    <span>Panduan</span>
+  </button>
 
-      <button class="nav-item" data-page="connectivity" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="5" cy="12" r="2"/>
-            <circle cx="19" cy="5" r="2"/>
-            <circle cx="19" cy="19" r="2"/>
-            <path d="m7 11 10-5M7 13l10 5"/>
-          </svg>
-        </span>
-        <span>Evaluasi</span>
-      </button>
-
-      <!-- PANDUAN -->
-      <button class="nav-item" data-page="guide" type="button">
-        <span class="nav-icon">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21z"/>
-            <path d="M4 5.5v13A2.5 2.5 0 0 1 6.5 16H20"/>
-            <path d="M8 7h8M8 10h8"/>
-          </svg>
-        </span>
-        <span>Panduan</span>
-      </button>
-
-    </nav>
+</nav>
 
     <div class="sidebar-bottom">
       <div class="system-card">
@@ -425,10 +406,7 @@
     aria-label="Dashboard">
     <span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="3" width="8" height="8" rx="1.5"/>
-        <rect x="13" y="3" width="8" height="5" rx="1.5"/>
-        <rect x="13" y="10" width="8" height="11" rx="1.5"/>
-        <rect x="3" y="13" width="8" height="8" rx="1.5"/>
+        <use href="./icons/ui.svg#dashboard"></use>
       </svg>
     </span>
     <small>Home</small>
@@ -441,8 +419,7 @@
     aria-label="Komputer">
     <span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="13" rx="2"/>
-        <path d="M8 21h8M12 17v4"/>
+        <use href="./icons/ui.svg#monitor"></use>
       </svg>
     </span>
     <small>Komputer</small>
@@ -455,8 +432,7 @@
     aria-label="QR Scanner"
     title="QR Scanner">
     <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/>
-      <path d="M14 14h3v3h-3zM19 14v2M14 19h2M19 19h2v2h-2"/>
+      <use href="./icons/ui.svg#qr-code"></use>
     </svg>
   </button>
 
@@ -467,9 +443,7 @@
     aria-label="Printer">
     <span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M6 9V3h12v6"/>
-        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-        <path d="M6 14h12v7H6z"/>
+        <use href="./icons/ui.svg#printer"></use>
       </svg>
     </span>
     <small>Printer</small>
@@ -482,7 +456,7 @@
     aria-label="Maintenance">
     <span>
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 12l-2-2z"/>
+        <use href="./icons/ui.svg#wrench"></use>
       </svg>
     </span>
     <small>Maintenance</small>
