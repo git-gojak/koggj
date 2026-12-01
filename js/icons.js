@@ -1,4 +1,3 @@
-
 (function () {
   "use strict";
 
@@ -49,7 +48,6 @@
     scan_terakhir: "scan",
     perubahan: "history",
     status: "shield",
-    tinta: "droplet",
     ftp: "calendar",
     mp: "clock",
 
@@ -100,7 +98,7 @@
 
   // =====================================================
   // WARNA IKON
-  // Mengikuti warna yang sudah tersedia di tokens.css.
+  // Warna diterapkan melalui class CSS, bukan inline style.
   // =====================================================
 
   const colors = {
@@ -167,33 +165,26 @@
     "key-round": "--yellow"
   };
 
-  // =====================================================
-  // RENDER IKON
-  // =====================================================
-
   function render(key) {
     const name = String(key || "").trim();
-
     const icon = aliases[name] || name;
 
-    const validIcon = Object.prototype.hasOwnProperty.call(
-      colors,
-      icon
-    ) ? icon : "circle-help";
+    const validIcon = Object.prototype.hasOwnProperty.call(colors, icon)
+      ? icon
+      : "circle-help";
 
-    const color = colors[validIcon];
+    const colorToken = colors[validIcon];
+    const colorClass = colorToken.replace(/^--/, "");
 
     return `
       <svg
-        width="18"
-        height="18"
+        class="techops-icon techops-icon-color-${colorClass}"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
         stroke-width="1.8"
         stroke-linecap="round"
         stroke-linejoin="round"
-        style="color:var(${color})"
         aria-hidden="true"
         focusable="false"
       >
@@ -202,12 +193,6 @@
     `;
   }
 
-  // =====================================================
-  // PUBLIC API
-  // =====================================================
-
-  window.TechOpsIcons = {
-    render
-  };
+  window.TechOpsIcons = { render };
 
 })();
