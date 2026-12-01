@@ -87,6 +87,7 @@
     lock: "lock",
 
     // Status
+    check: "circle-check",
     sukses: "circle-check",
     berhasil: "circle-check",
     gagal: "circle-x",
