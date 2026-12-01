@@ -73,6 +73,7 @@
     search: "search",
     filter: "filter",
     refresh: "refresh",
+    "refresh-cw": "refresh",
     download: "download",
     pdf: "file-pdf",
     file: "file-text",
@@ -154,6 +155,9 @@
     download: "--green",
     "file-pdf": "--red",
     "file-text": "--blue-light",
+    wallet: "--green",
+    "shopping-cart": "--blue-light",
+    "file-spreadsheet": "--green",
 
     // Admin
     lock: "--yellow",
