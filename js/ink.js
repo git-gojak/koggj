@@ -1611,7 +1611,7 @@
         currentButton.disabled = false;
         currentButton.innerHTML = `
           <i data-lucide="file-spreadsheet"></i>
-          Unduh Excel (.xlsx)
+          .xlsx
         `;
       }
 
