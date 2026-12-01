@@ -1116,7 +1116,7 @@
           </table>
         </section>
 
-        <section class="section">
+        <section class="section page-break">
           <h2>C. Rencana Pembelian Empat Tahap</h2>
           ${stageSections}
         </section>
