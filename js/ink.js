@@ -627,14 +627,6 @@
   </div>
 `).join("");
 
-    const unsupportedRows = data.unsupported.map(item => `
-      <tr>
-        <td>${escapeHTML(item.unit)}</td>
-        <td>${escapeHTML(item.serial)}</td>
-        <td>${escapeHTML(item.tinta)}</td>
-      </tr>
-    `).join("");
-
     root.innerHTML = `
       <div class="dashboard-grid">
         <article class="stat-card">
@@ -664,14 +656,6 @@
           </div>
         </article>
 
-        <article class="stat-card">
-          <div class="stat-icon purple"><i data-lucide="alert-circle"></i></div>
-          <div class="stat-info">
-            <span>Perlu Diperiksa</span>
-            <strong>${formatNumber(data.unsupported.length)}</strong>
-            <small>Data unit atau tipe tinta</small>
-          </div>
-        </article>
       </div>
 
       <!-- A. RINCIAN -->
@@ -756,25 +740,6 @@
           tipe tinta dan warna, sedangkan biaya tahap diupayakan seimbang.
         </div>
       </section>
-
-      <!-- DATA TIDAK TERHITUNG -->
-      ${data.unsupported.length ? `
-        <section class="glass-card" style="margin-top:18px;padding:16px">
-          <div class="card-heading">
-            <h3>Data Printer yang Perlu Diperiksa</h3>
-            <p>Printer ini belum dimasukkan ke dalam perhitungan.</p>
-          </div>
-
-          <div class="inventory-table-wrap">
-            <table class="inventory-table">
-              <thead>
-                <tr><th>Unit</th><th>Serial</th><th>Tipe Tinta</th></tr>
-              </thead>
-              <tbody>${unsupportedRows}</tbody>
-            </table>
-          </div>
-        </section>
-      ` : ""}
 
       <!-- EXPORT EXCEL DAN PDF -->
       <section class="glass-card" style="margin-top:18px;padding:16px">
@@ -879,14 +844,6 @@
       dateStyle: "long",
       timeStyle: "short"
     }).format(new Date());
-
-    const unsupportedRows = data.unsupported.map(item => `
-      <tr>
-        <td class="left">${escapeHTML(item.unit)}</td>
-        <td>${escapeHTML(item.serial)}</td>
-        <td>${escapeHTML(item.tinta)}</td>
-      </tr>
-    `).join("");
 
     printWindow.document.open();
     printWindow.document.write(`
@@ -1166,26 +1123,14 @@
         <section class="section page-break">
           <h2>C. Rencana Pembelian Empat Tahap</h2>
           <p class="muted">
-            Rincian jumlah botol dan anggaran untuk setiap tahap pengadaan.
+            Rincian jumlah tinta dan anggaran untuk setiap tahap pengadaan.
           </p>
           ${stageSections}
           <p class="note">
             Pembagian tahap menggunakan kebutuhan tinta printer dan hasil
-            perhitungan Pengajuan Tinta GoJak TechOps.
+            perhitungan Pengajuan Tinta .
           </p>
         </section>
-
-        ${data.unsupported.length ? `
-          <section class="section page-break">
-            <h2>Data Printer yang Perlu Diperiksa</h2>
-            <table>
-              <thead>
-                <tr><th>Unit</th><th>Serial</th><th>Tipe Tinta</th></tr>
-              </thead>
-              <tbody>${unsupportedRows}</tbody>
-            </table>
-          </section>
-        ` : ""}
       </body>
       </html>
     `);
