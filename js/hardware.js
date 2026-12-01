@@ -1,3 +1,4 @@
+
 (function () {
   "use strict";
 
@@ -313,18 +314,18 @@
 
       <div class="maintenance-modal-actions">
         <button type="button" class="maintenance-button" data-hw-close>
-          Tutup
+          ${window.TechOpsIcons.render("circle-x")} Tutup
         </button>
 
         <button type="button" class="maintenance-button" data-hw-again>
-          Scan Ulang
+          ${window.TechOpsIcons.render("refresh")} Scan Ulang
         </button>
 
         <button
           type="button"
           class="maintenance-button maintenance-primary"
           id="hwSave">
-          ${row ? "Simpan Pembaruan" : "Simpan Komputer Baru"}
+          ${window.TechOpsIcons.render("circle-check")} ${row ? "Simpan Pembaruan" : "Simpan Komputer Baru"}
         </button>
       </div>
     `;
@@ -351,17 +352,16 @@
           Salin perintah berikut, lalu jalankan di PowerShell komputer yang dipindai.
         </p>
 
-        <div class="inventory-detail-item">
-          <code>${esc(POWERSHELL_COMMAND)}</code>
-        </div>
-
-        <div class="maintenance-modal-actions">
+        <div class="inventory-detail-item hw-command-box">
           <button
-            class="maintenance-button maintenance-primary"
+            class="hw-command-copy"
             id="hwCopyWindows"
-            type="button">
-            Salin Perintah Windows
+            type="button"
+            title="Salin Perintah Windows"
+            aria-label="Salin Perintah Windows">
+            ${window.TechOpsIcons.render("file-text")}
           </button>
+          <code>${esc(POWERSHELL_COMMAND)}</code>
         </div>
       </section>
 
@@ -372,30 +372,29 @@
           Salin perintah berikut, lalu jalankan di Terminal komputer yang dipindai.
         </p>
 
-        <div class="inventory-detail-item">
-          <code>${esc(LINUX_COMMAND)}</code>
-        </div>
-
-        <div class="maintenance-modal-actions">
+        <div class="inventory-detail-item hw-command-box">
           <button
-            class="maintenance-button maintenance-primary"
+            class="hw-command-copy"
             id="hwCopyLinux"
-            type="button">
-            Salin Perintah Linux
+            type="button"
+            title="Salin Perintah Linux"
+            aria-label="Salin Perintah Linux">
+            ${window.TechOpsIcons.render("file-text")}
           </button>
+          <code>${esc(LINUX_COMMAND)}</code>
         </div>
       </section>
 
       <div class="maintenance-modal-actions">
         <button type="button" class="maintenance-button" data-hw-close>
-          Tutup
+          ${window.TechOpsIcons.render("circle-x")} Tutup
         </button>
 
         <button
           type="button"
           class="maintenance-button maintenance-primary"
           data-hw-again>
-          Coba Lagi
+          ${window.TechOpsIcons.render("refresh")} Coba Lagi
         </button>
       </div>
     `;
@@ -404,7 +403,8 @@
   async function copyCommand(command, button) {
     try {
       await navigator.clipboard.writeText(command);
-      button.textContent = "Berhasil Disalin";
+      button.title = "Berhasil disalin";
+      button.setAttribute("aria-label", "Berhasil disalin");
     } catch (error) {
       alert("Penyalinan otomatis gagal. Silakan salin perintah secara manual.");
     }
@@ -648,7 +648,7 @@
               type="button"
               class="maintenance-button maintenance-primary"
               data-hw-close>
-              Selesai
+              ${window.TechOpsIcons.render("circle-check")} Selesai
             </button>
           </div>
         `;
@@ -662,9 +662,9 @@
 
       if (button) {
         button.disabled = false;
-        button.textContent = isExisting
-          ? "Simpan Pembaruan"
-          : "Simpan Komputer Baru";
+        button.innerHTML = window.TechOpsIcons.render("circle-check") + " " + (
+          isExisting ? "Simpan Pembaruan" : "Simpan Komputer Baru"
+        );
       }
 
     } finally {
@@ -701,7 +701,7 @@
             class="maintenance-modal-close"
             type="button"
             aria-label="Tutup">
-            &times;
+            ${window.TechOpsIcons.render("circle-x")}
           </button>
         </header>
 
