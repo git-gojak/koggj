@@ -8,7 +8,7 @@
    - Pembelian dibagi menjadi 4 tahap
    - Tampilan tabel tahap lebih ramah HP
    - PDF A4 Portrait
-   - Excel 3 sheet
+   - Export Excel 3 sheet
    ========================================================= */
 
 (function () {
@@ -830,10 +830,6 @@
           ${name} — ${formatMoney(stageTotals[index])}
         </h3>
 
-        <p style="margin:0 0 10px;color:#64748b;font-size:11px">
-          Ringkasan Pembelian
-        </p>
-
         ${renderStageSummaryHTML(data.rows, index, true)}
       </div>
     `).join("");
@@ -1122,14 +1118,7 @@
 
         <section class="section">
           <h2>C. Rencana Pembelian Empat Tahap</h2>
-          <p class="muted">
-            Rincian jumlah tinta dan anggaran untuk setiap tahap pengadaan.
-          </p>
           ${stageSections}
-          <p class="note">
-            Pembagian tahap menggunakan kebutuhan tinta printer dan hasil
-            perhitungan Pengajuan Tinta .
-          </p>
         </section>
       </body>
       </html>
