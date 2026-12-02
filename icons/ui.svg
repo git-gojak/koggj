@@ -265,5 +265,17 @@
     <path d="M14 2v6h6"/>
     <path d="M8 13h8M8 17h8M12 13v8"/>
   </symbol>
+    <symbol id="chevron-left" viewBox="0 0 24 24">
+    <path d="m15 18-6-6 6-6"/>
+  </symbol>
+
+  <symbol id="chevron-right" viewBox="0 0 24 24">
+    <path d="m9 18 6-6-6-6"/>
+  </symbol>
+
+  <symbol id="copy" viewBox="0 0 24 24">
+    <rect x="8" y="8" width="13" height="13" rx="2"/>
+    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>
+  </symbol>
 
 </svg>
