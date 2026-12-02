@@ -769,7 +769,7 @@
         role="dialog"
         aria-modal="true">
         <button
-          class="inventory-modal-close"
+          class="modal-close"
           type="button"
           aria-label="Tutup"
           title="Tutup">
@@ -786,7 +786,7 @@
     document.body.appendChild(overlay);
 
     overlay.querySelector(
-      ".inventory-modal-close"
+      ".modal-close"
     ).onclick = closeModal;
 
     overlay.addEventListener("click", event => {
