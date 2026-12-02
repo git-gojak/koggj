@@ -44,19 +44,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Status proses keluar.
   let exitApproved = false;
-  let exitBackStep = 0;
-
-  // Pengaman Back Android.
-  let dashboardCloseWatcher = null;
+  let exitBackPending = false;
   let exitDialog = null;
 
+  // Siapkan riwayat dasar dan pengaman Dashboard.
   const currentHistoryState =
     window.history.state &&
     typeof window.history.state === "object"
       ? window.history.state
       : {};
 
-  // Riwayat dasar Dashboard.
   window.history.replaceState(
     {
       ...currentHistoryState,
@@ -67,7 +64,6 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href
   );
 
-  // Riwayat pengaman Dashboard.
   window.history.pushState(
     {
       ...window.history.state,
@@ -98,7 +94,7 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
-  // Pulihkan entri pengaman Dashboard.
+  // Pastikan pengaman Dashboard selalu tersedia.
   function restoreDashboardHistory() {
     const state =
       window.history.state &&
@@ -119,7 +115,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // Dialog konfirmasi keluar buatan aplikasi.
+  // Dialog konfirmasi keluar.
   function showExitDialog(onCancel, onConfirm) {
     if (exitDialog) return;
 
@@ -152,6 +148,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const heading = document.createElement("div");
     heading.textContent = "Keluar dari GJOPS?";
+
     heading.style.cssText = `
       font-size: 18px;
       font-weight: 700;
@@ -161,6 +158,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const message = document.createElement("div");
     message.textContent =
       "Apakah Anda yakin ingin keluar dari GJOPS?";
+
     message.style.cssText = `
       font-size: 14px;
       line-height: 1.5;
@@ -168,6 +166,7 @@ document.addEventListener("DOMContentLoaded", () => {
     `;
 
     const actions = document.createElement("div");
+
     actions.style.cssText = `
       display: flex;
       justify-content: flex-end;
@@ -238,92 +237,17 @@ document.addEventListener("DOMContentLoaded", () => {
     exitDialog = null;
   }
 
-  // Keluar melalui dua tahap riwayat.
-  function startExitSequence(fromCloseWatcher) {
+  // Jalankan proses keluar dalam dua tahap.
+  function startExitSequence() {
     if (exitApproved) return;
 
     exitApproved = true;
+    exitBackPending = true;
 
-    // CloseWatcher masih berada pada entri sentinel.
-    // Fallback popstate sudah berada pada entri base.
-    exitBackStep = fromCloseWatcher ? 1 : 2;
+    closeExitDialog();
 
+    // Tahap pertama: kembali ke riwayat dasar.
     window.history.back();
-  }
-
-  // Pengaman Back Android menggunakan CloseWatcher.
-  function syncDashboardCloseWatcher() {
-    if (activePage !== "dashboard") {
-      if (dashboardCloseWatcher) {
-        dashboardCloseWatcher.destroy();
-        dashboardCloseWatcher = null;
-      }
-
-      return;
-    }
-
-    if (dashboardCloseWatcher) return;
-
-    if (typeof window.CloseWatcher !== "function") {
-      return;
-    }
-
-    try {
-      const watcher = new window.CloseWatcher();
-
-      dashboardCloseWatcher = watcher;
-
-      watcher.addEventListener("cancel", event => {
-        // Tahan permintaan Back dan tampilkan dialog aplikasi.
-        event.preventDefault();
-
-        showExitDialog(
-          () => {
-            // Interaksi tombol Batal memberikan aktivasi baru.
-            watcher.destroy();
-
-            if (dashboardCloseWatcher === watcher) {
-              dashboardCloseWatcher = null;
-            }
-
-            restoreDashboardHistory();
-            syncDashboardCloseWatcher();
-          },
-
-          () => {
-            watcher.destroy();
-
-            if (dashboardCloseWatcher === watcher) {
-              dashboardCloseWatcher = null;
-            }
-
-            startExitSequence(true);
-          }
-        );
-      });
-
-      watcher.addEventListener("close", () => {
-        if (dashboardCloseWatcher === watcher) {
-          dashboardCloseWatcher = null;
-        }
-
-        // Jika permintaan Back berikutnya melewati cancel,
-        // lanjutkan proses keluar secara normal.
-        if (exitDialog) {
-          closeExitDialog();
-        }
-
-        startExitSequence(true);
-      });
-
-    } catch (error) {
-      dashboardCloseWatcher = null;
-
-      console.warn(
-        "CloseWatcher tidak tersedia:",
-        error
-      );
-    }
   }
 
   // Tampilkan/sembunyikan elemen khusus Admin.
@@ -398,8 +322,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     activePage = page;
 
-    syncDashboardCloseWatcher();
-
     sections.forEach(section => {
       section.classList.toggle(
         "active",
@@ -447,8 +369,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Proses keluar yang sudah disetujui.
     if (exitApproved) {
-      if (exitBackStep === 1) {
-        exitBackStep = 2;
+      if (exitBackPending) {
+        exitBackPending = false;
+
+        // Tahap kedua: tinggalkan riwayat aplikasi.
         window.history.back();
       }
 
@@ -467,16 +391,22 @@ document.addEventListener("DOMContentLoaded", () => {
         )
       );
 
-    // Jalur cadangan jika CloseWatcher tidak menangani Back.
+    // Back dari Dashboard.
     if (isDashboardExit) {
+
+      // Pasang kembali pengaman SEBELUM dialog muncul.
+      // Ini mencegah Back berikutnya langsung menutup aplikasi.
+      restoreDashboardHistory();
+
       showExitDialog(
         () => {
+          // Batal: tetap di Dashboard.
           restoreDashboardHistory();
-          syncDashboardCloseWatcher();
         },
 
         () => {
-          startExitSequence(false);
+          // Oke: jalankan proses keluar.
+          startExitSequence();
         }
       );
 
@@ -587,5 +517,4 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Sinkronisasi tampilan awal.
   refreshAdminUI();
-  syncDashboardCloseWatcher();
 });
