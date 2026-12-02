@@ -376,20 +376,6 @@
   margin: 0 35px 20px 0;
 }
 
-.inventory-modal-close {
-  position: absolute;
-  top: 12px;
-  right: 15px;
-  width: 34px;
-  height: 34px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: white;
-  font-size: 25px;
-  cursor: pointer;
-}
-
 /* Grid dasar inventaris */
 
 .inventory-detail-grid,
@@ -592,18 +578,6 @@
   margin-top: 5px;
   color: var(--text-main);
   font-size: 17px;
-}
-
-.maintenance-modal-close {
-  width: 35px;
-  height: 35px;
-  flex: 0 0 auto;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-main);
-  font-size: 23px;
-  cursor: pointer;
 }
 
 .maintenance-modal-body {
