@@ -90,56 +90,10 @@ document.addEventListener("DOMContentLoaded", () => {
     return false;
   }
 
-  // Pengaman Back Android melalui CloseWatcher.
+    // CloseWatcher dinonaktifkan.
+  // Pengamanan Back Dashboard ditangani oleh popstate.
   function syncDashboardCloseWatcher() {
-    if (typeof window.CloseWatcher !== "function") {
-      return;
-    }
-
-    if (activePage !== "dashboard") {
-      if (dashboardCloseWatcher) {
-        dashboardCloseWatcher.destroy();
-        dashboardCloseWatcher = null;
-      }
-
-      return;
-    }
-
-    if (dashboardCloseWatcher) return;
-
-    try {
-      const watcher = new window.CloseWatcher();
-
-      dashboardCloseWatcher = watcher;
-
-      watcher.addEventListener("cancel", event => {
-        // Konfirmasi harus dijalankan langsung saat Back diterima.
-        // Jika Batal, batalkan event agar aplikasi tetap terbuka.
-        const confirmExit = window.confirm(
-          "Apakah Anda yakin ingin keluar dari GJOPS?"
-        );
-
-        if (!confirmExit) {
-          event.preventDefault();
-        }
-      });
-
-      watcher.addEventListener("close", () => {
-        dashboardCloseWatcher = null;
-        exitApproved = true;
-
-        // Lewati entri sentinel dan base Dashboard.
-        window.history.go(-2);
-      });
-
-    } catch (error) {
-      dashboardCloseWatcher = null;
-
-      console.warn(
-        "CloseWatcher tidak dapat diaktifkan:",
-        error
-      );
-    }
+    return;
   }
 
   // Tampilkan/sembunyikan elemen khusus Admin.
@@ -265,11 +219,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let page = event.state?.techOpsPage;
 
-    // CloseWatcher menangani permintaan keluar jika tersedia.
-    // Popstate hanya menjadi pengaman cadangan.
-    const useCloseWatcher =
-      typeof window.CloseWatcher === "function";
-
+        // Pengamanan Back Dashboard menggunakan popstate.
     const isDashboardExit =
       activePage === "dashboard" &&
       (
@@ -280,7 +230,7 @@ document.addEventListener("DOMContentLoaded", () => {
         )
       );
 
-    if (!useCloseWatcher && isDashboardExit) {
+    if (isDashboardExit) {
       const confirmExit = window.confirm(
         "Apakah Anda yakin ingin keluar dari GJOPS?"
       );
