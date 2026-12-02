@@ -42,17 +42,32 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activePage = "dashboard";
   
-  // Tandai halaman awal aplikasi di browser history.
+  // Pengaman tombol Back saat berada di Dashboard.
+  let exitApproved = false;
+
   const currentHistoryState =
     window.history.state &&
     typeof window.history.state === "object"
       ? window.history.state
       : {};
 
+  // Riwayat dasar Dashboard.
   window.history.replaceState(
     {
       ...currentHistoryState,
-      techOpsPage: "dashboard"
+      techOpsPage: "dashboard",
+      techOpsExitGuard: "base"
+    },
+    "",
+    window.location.href
+  );
+
+  // Riwayat pengaman untuk konfirmasi keluar.
+  window.history.pushState(
+    {
+      ...currentHistoryState,
+      techOpsPage: "dashboard",
+      techOpsExitGuard: "sentinel"
     },
     "",
     window.location.href
@@ -192,8 +207,33 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // Sinkronisasi navigasi browser Back dan Forward.
+  
+  
+  // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
+    if (exitApproved) return;
+
     let page = event.state?.techOpsPage;
+
+    // Konfirmasi jika Back ditekan dari Dashboard.
+    if (
+      page === "dashboard" &&
+      event.state?.techOpsExitGuard === "base"
+    ) {
+      const confirmExit = window.confirm(
+        "Apakah Anda yakin ingin keluar dari GJOPS?"
+      );
+
+      if (confirmExit) {
+        exitApproved = true;
+        window.history.back();
+        return;
+      }
+
+      // Jika batal, kembalikan posisi history ke Dashboard.
+      window.history.forward();
+      return;
+    }
 
     if (!pageTitles[page]) {
       page = "dashboard";
@@ -220,7 +260,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     navigateTo(page, { fromHistory: true });
   });
-  
+
   // Navigasi halaman.
   navButtons.forEach(button => {
     button.addEventListener("click", () => {
