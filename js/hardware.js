@@ -698,7 +698,7 @@
           </div>
 
           <button
-            class="maintenance-modal-close"
+            class="modal-close"
             type="button"
             aria-label="Tutup">
             ${window.TechOpsIcons.render("circle-x")}
@@ -716,7 +716,7 @@
     document.body.appendChild(backdrop);
     document.body.classList.add("maintenance-modal-open");
 
-    backdrop.querySelector(".maintenance-modal-close")
+    backdrop.querySelector(".modal-close")
       .addEventListener("click", close);
 
     backdrop.addEventListener("click", event => {
