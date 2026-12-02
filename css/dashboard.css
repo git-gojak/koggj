@@ -80,16 +80,6 @@
   height: 21px;
 }
 
-.stat-icon.blue {
-  color: #72b8ff;
-  background: rgba(37,137,255,.15);
-}
-
-.stat-icon.teal {
-  color: #5bd7d0;
-  background: rgba(37,195,195,.14);
-}
-
 .stat-icon.purple {
   color: #b9a5ff;
   background: rgba(166,139,255,.14);
@@ -229,8 +219,6 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 9px;
-  border-radius: 8px;
   font-size: 11px;
   font-weight: 700;
 }
@@ -239,16 +227,6 @@
   width: 15px;
   height: 15px;
   flex: 0 0 15px;
-}
-
-.unit-computer {
-  color: #72b8ff;
-  background: rgba(37,137,255,.14);
-}
-
-.unit-printer {
-  color: #5bd7d0;
-  background: rgba(37,195,195,.13);
 }
 
 /* Aktivitas maintenance */
@@ -285,16 +263,6 @@
 .dashboard-activity-icon svg {
   width: 20px;
   height: 20px;
-}
-
-.dashboard-activity-icon.komputer {
-  color: #72b8ff;
-  background: rgba(37,137,255,.15);
-}
-
-.dashboard-activity-icon.printer {
-  color: #5bd7d0;
-  background: rgba(37,195,195,.14);
 }
 
 .dashboard-activity-info {
