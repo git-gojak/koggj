@@ -260,6 +260,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
     navigateTo(page, { fromHistory: true });
   });
+  
+  // Pengaman tambahan saat aplikasi akan ditinggalkan.
+  window.addEventListener("beforeunload", event => {
+    if (exitApproved) return;
+
+    event.preventDefault();
+    event.returnValue = "";
+  });
 
   // Navigasi halaman.
   navButtons.forEach(button => {
