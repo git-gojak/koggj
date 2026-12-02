@@ -98,12 +98,6 @@
     return $("#maintenanceRoot");
   }
 
-  function iconRefresh() {
-    if (window.lucide) {
-      window.lucide.createIcons();
-    }
-  }
-
   function toast(message) {
     const region = $("#toastRegion");
 
@@ -276,22 +270,7 @@ function formatDate(value) {
            id="maintenanceRefresh"
            aria-label="Perbarui data"
            title="Perbarui data">
-           <svg viewBox="0 0 24 24" aria-hidden="true">
-           <path
-             d="M20 7v5h-5M4 17v-5h5"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round"/>
-           <path
-             d="M5.6 9a7 7 0 0 1 11.8-2L20 12M4 12l2.6 5a7 7 0 0 0 11.8-2"
-             fill="none"
-             stroke="currentColor"
-             stroke-width="2"
-             stroke-linecap="round"
-             stroke-linejoin="round"/>
-         </svg>
+           ${window.TechOpsIcons.render("refresh")}
          </button>
          </div>
         <div class="inventory-summary" id="maintenanceSummary">
@@ -474,7 +453,7 @@ function formatDate(value) {
       });
 
     drawTable();
-    iconRefresh();
+   
   }
 
     // =======================================================
@@ -795,17 +774,9 @@ function formatDate(value) {
           id="maintenanceScanMessage"
           class="maintenance-scan-message"
         >
-          <svg
-            class="maintenance-scan-icon"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              d="M4 7V5a1 1 0 0 1 1-1h2m10 0h2a1 1 0 0 1 1 1v2M4 17v2a1 1 0 0 0 1 1h2m10 0h2a1 1 0 0 0 1-1v-2"
-            />
-            <path d="M8 9h8v6H8z"/>
-            <circle cx="12" cy="12" r="1.5"/>
-          </svg>
+          <span class="maintenance-scan-icon">
+            ${window.TechOpsIcons.render("scan")}
+          </span>
 
           <span id="maintenanceScanMessageText">
             Menyiapkan kamera...
@@ -1605,8 +1576,6 @@ function formatDate(value) {
 
     $("#maintenanceModalClose")
       ?.addEventListener("click", closeModal);
-
-    iconRefresh();
   }
 
   function closeModal() {
