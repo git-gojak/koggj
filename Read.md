@@ -1,1 +1,0 @@
-pemicu oslo
