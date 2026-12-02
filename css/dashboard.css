@@ -80,16 +80,6 @@
   height: 21px;
 }
 
-.stat-icon.purple {
-  color: #b9a5ff;
-  background: rgba(166,139,255,.14);
-}
-
-.stat-icon.green {
-  color: #52dda9;
-  background: rgba(34,199,139,.14);
-}
-
 .stat-info {
   min-width: 0;
   display: flex;
@@ -192,6 +182,9 @@
 }
 
 .dashboard-unit-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   min-width: 0;
   padding: 12px;
   border: 1px solid var(--border);
@@ -200,7 +193,8 @@
 }
 
 .dashboard-unit-card > strong {
-  display: block;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: var(--text-main);
   font-size: 12px;
@@ -209,10 +203,12 @@
 }
 
 .dashboard-unit-counts {
-  display: flex;
-  flex-wrap: wrap;
+  display: inline-flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 8px;
-  margin-top: 11px;
+  margin-top: 0;
 }
 
 .dashboard-unit-counts span {
