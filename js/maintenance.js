@@ -389,22 +389,24 @@ function formatDate(value) {
               <option value="50" ${pageSize === 50 ? "selected" : ""}>50</option>
               <option value="all" ${pageSize === "all" ? "selected" : ""}>all</option>
             </select>
+            
+<button
+  type="button"
+  class="inventory-button"
+  id="maintenancePrev"
+  aria-label="Halaman sebelumnya"
+  title="Sebelumnya">
+  ${window.TechOpsIcons.render("back")}
+</button>
 
-            <button
-              type="button"
-              class="inventory-button"
-              id="maintenancePrev"
-              aria-label="Halaman sebelumnya">
-              ‹
-            </button>
-
-            <button
-              type="button"
-              class="inventory-button"
-              id="maintenanceNext"
-              aria-label="Halaman berikutnya">
-              ›
-            </button>
+<button
+  type="button"
+  class="inventory-button"
+  id="maintenanceNext"
+  aria-label="Halaman berikutnya"
+  title="Berikutnya">
+  ${window.TechOpsIcons.render("next")}
+</button>
           </div>
         </div>
 
