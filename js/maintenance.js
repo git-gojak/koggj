@@ -997,6 +997,7 @@ function formatDate(value) {
             class="maintenance-button"
             id="maintenanceScanAgain"
           >
+            ${window.TechOpsIcons.render("refresh")}
             Scan Ulang
           </button>
         `;
@@ -1195,6 +1196,7 @@ function formatDate(value) {
               type="button"
               class="maintenance-button"
               id="maintenanceRescan">
+              ${window.TechOpsIcons.render("refresh")}
               Scan Ulang
             </button>
 
@@ -1202,6 +1204,7 @@ function formatDate(value) {
               type="button"
               class="maintenance-button maintenance-primary"
               id="maintenanceContinue">
+              ${window.TechOpsIcons.render("plus")}
               Catat Maintenance
             </button>
 
@@ -1214,6 +1217,7 @@ function formatDate(value) {
               type="button"
               class="maintenance-button"
               id="maintenanceScanAgain">
+              ${window.TechOpsIcons.render("scan")}
               Scan Perangkat Lain
             </button>
 
@@ -1501,7 +1505,8 @@ function formatDate(value) {
             type="submit"
             class="maintenance-button maintenance-primary"
             id="maintenanceSubmit"
-          >
+          >           
+          ${window.TechOpsIcons.render("circle-check")}
             Simpan Maintenance
           </button>
         </div>
@@ -1553,7 +1558,7 @@ function formatDate(value) {
             id="maintenanceModalClose"
             aria-label="Tutup"
           >
-            ×
+            ${window.TechOpsIcons.render("circle-x")}
           </button>
 
         </header>
