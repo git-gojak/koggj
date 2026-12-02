@@ -654,15 +654,7 @@ const pagination = allRows.length
                 title="Sebelumnya"
                 ${activityPage === 0 ? "disabled" : ""}
               >
-                <svg viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true">
-                  <path d="m15 18-6-6 6-6"/>
-                </svg>
+                ${window.TechOpsIcons.render("back")}
               </button>
 
               <button
@@ -673,15 +665,7 @@ const pagination = allRows.length
                 title="Berikutnya"
                 ${activityPage >= totalPages - 1 ? "disabled" : ""}
               >
-                <svg viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true">
-                  <path d="m9 18 6-6-6-6"/>
-                </svg>
+                ${window.TechOpsIcons.render("next")}
               </button>
             </div>
           `
