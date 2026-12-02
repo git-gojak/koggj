@@ -41,6 +41,22 @@ document.addEventListener("DOMContentLoaded", () => {
   const sections = document.querySelectorAll(".page-section");
 
   let activePage = "dashboard";
+  
+  // Tandai halaman awal aplikasi di browser history.
+  const currentHistoryState =
+    window.history.state &&
+    typeof window.history.state === "object"
+      ? window.history.state
+      : {};
+
+  window.history.replaceState(
+    {
+      ...currentHistoryState,
+      techOpsPage: "dashboard"
+    },
+    "",
+    window.location.href
+  );
 
   const pageTitle = document.getElementById("pageTitle");
   const pageSubtitle = document.getElementById("pageSubtitle");
@@ -88,11 +104,11 @@ document.addEventListener("DOMContentLoaded", () => {
       !authenticated &&
       ["qr-generator", "ink-request"].includes(activePage)
     ) {
-      navigateTo("dashboard");
+      navigateTo("dashboard", { replaceHistory: true });
     }
   }   
-
-  function navigateTo(page) {
+  
+  function navigateTo(page, options = {}) {
     if (!pageTitles[page]) return;
 
     if (
@@ -101,13 +117,36 @@ document.addEventListener("DOMContentLoaded", () => {
     ) {
       return;
     }
-    
+
     if (
       page === "ink-request" &&
       !requireAdmin("Pengajuan Tinta hanya dapat digunakan Admin.")
     ) {
       return;
     }
+
+    if (page === activePage) return;
+
+    const currentState =
+      window.history.state &&
+      typeof window.history.state === "object"
+        ? window.history.state
+        : {};
+
+    if (options.replaceHistory) {
+      window.history.replaceState(
+        { ...currentState, techOpsPage: page },
+        "",
+        window.location.href
+      );
+    } else if (!options.fromHistory) {
+      window.history.pushState(
+        { ...currentState, techOpsPage: page },
+        "",
+        window.location.href
+      );
+    }
+
     activePage = page;
 
     sections.forEach(section => {
@@ -134,7 +173,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     closeSidebar();
 
-    // Beri tahu modul bahwa halaman aktif telah berubah.
     document.dispatchEvent(
       new CustomEvent("techops:pagechange", {
         detail: { page: activePage }
@@ -153,6 +191,36 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
+  // Sinkronisasi navigasi browser Back dan Forward.
+  window.addEventListener("popstate", event => {
+    let page = event.state?.techOpsPage;
+
+    if (!pageTitles[page]) {
+      page = "dashboard";
+    }
+
+    if (
+      !isAdmin() &&
+      ["qr-generator", "ink-request"].includes(page)
+    ) {
+      const currentState =
+        window.history.state &&
+        typeof window.history.state === "object"
+          ? window.history.state
+          : {};
+
+      window.history.replaceState(
+        { ...currentState, techOpsPage: "dashboard" },
+        "",
+        window.location.href
+      );
+
+      page = "dashboard";
+    }
+
+    navigateTo(page, { fromHistory: true });
+  });
+  
   // Navigasi halaman.
   navButtons.forEach(button => {
     button.addEventListener("click", () => {
