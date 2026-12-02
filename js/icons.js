@@ -23,7 +23,7 @@
     "qr-code": "qr-code",
     evaluasi: "chart",
     evaluation: "chart",
-    connectivity: "wifi",
+    connectivity: "network",
     guide: "book-open",
     panduan: "book-open",
 
@@ -75,6 +75,10 @@
     download: "download",
     pdf: "file-pdf",
     file: "file-text",
+    back: "chevron-left",
+previous: "chevron-left",
+next: "chevron-right",
+copy: "copy",
 
     // Admin
     admin: "user-cog",
@@ -156,6 +160,9 @@
     wallet: "--green",
     "shopping-cart": "--blue-light",
     "file-spreadsheet": "--green",
+    "chevron-left": "--blue-light",
+"chevron-right": "--blue-light",
+copy: "--blue-light",
 
     // Admin
     lock: "--yellow",
