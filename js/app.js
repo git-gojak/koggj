@@ -1,3 +1,4 @@
+
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
@@ -41,7 +42,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activePage = "dashboard";
   let exitApproved = false;
-  let exitDialog = null;
   let dashboardCloseWatcher = null;
 
   const currentHistoryState =
@@ -61,7 +61,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.location.href
   );
 
-  // Riwayat pengaman Dashboard.
+  // Riwayat pengaman untuk konfirmasi keluar.
   window.history.pushState(
     {
       ...window.history.state,
@@ -83,139 +83,19 @@ document.addEventListener("DOMContentLoaded", () => {
     return window.TechOpsAuth?.authenticated === true;
   }
 
-  function requireAdmin(
-    message = "Fitur ini hanya dapat digunakan Admin."
-  ) {
+  function requireAdmin(message = "Fitur ini hanya dapat digunakan Admin.") {
     if (isAdmin()) return true;
 
     alert(message);
     return false;
   }
 
-  // Dialog konfirmasi keluar.
-  function showExitDialog(onCancel, onConfirm) {
-    if (exitDialog) return;
-
-    const overlay = document.createElement("div");
-    overlay.id = "techops-exit-dialog";
-
-    overlay.style.cssText = `
-      position: fixed;
-      inset: 0;
-      z-index: 2147483647;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: rgba(0, 0, 0, 0.58);
-    `;
-
-    const panel = document.createElement("div");
-
-    panel.style.cssText = `
-      width: 100%;
-      max-width: 340px;
-      padding: 24px;
-      border-radius: 16px;
-      background: var(--card-bg, #ffffff);
-      color: var(--text-color, #222222);
-      box-shadow: 0 12px 40px rgba(0,0,0,.25);
-      font-family: inherit;
-    `;
-
-    const heading = document.createElement("div");
-    heading.textContent = "Keluar dari GJOPS?";
-
-    heading.style.cssText = `
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 10px;
-    `;
-
-    const message = document.createElement("div");
-    message.textContent =
-      "Apakah Anda yakin ingin keluar dari GJOPS?";
-
-    message.style.cssText = `
-      font-size: 14px;
-      line-height: 1.5;
-      margin-bottom: 24px;
-    `;
-
-    const actions = document.createElement("div");
-
-    actions.style.cssText = `
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    `;
-
-    function createButton(label, primary) {
-      const button = document.createElement("button");
-
-      button.type = "button";
-      button.textContent = label;
-
-      button.style.cssText = `
-        min-width: 82px;
-        padding: 10px 16px;
-        border: 0;
-        border-radius: 8px;
-        font: inherit;
-        font-size: 14px;
-        font-weight: 600;
-        cursor: pointer;
-        background: ${
-          primary
-            ? "var(--primary-color, #2563eb)"
-            : "var(--button-secondary-bg, #e5e7eb)"
-        };
-        color: ${
-          primary
-            ? "#ffffff"
-            : "var(--text-color, #222222)"
-        };
-      `;
-
-      return button;
+  // Pengaman Back Android melalui CloseWatcher.
+  function syncDashboardCloseWatcher() {
+    if (typeof window.CloseWatcher !== "function") {
+      return;
     }
 
-    const cancelButton = createButton("Batal", false);
-    const confirmButton = createButton("Oke", true);
-
-    actions.append(cancelButton, confirmButton);
-    panel.append(heading, message, actions);
-    overlay.appendChild(panel);
-
-    exitDialog = overlay;
-    document.body.appendChild(overlay);
-
-    cancelButton.addEventListener("click", () => {
-      closeExitDialog();
-
-      if (typeof onCancel === "function") {
-        onCancel();
-      }
-    });
-
-    confirmButton.addEventListener("click", () => {
-      closeExitDialog();
-
-      if (typeof onConfirm === "function") {
-        onConfirm();
-      }
-    });
-  }
-
-  function closeExitDialog() {
-    if (!exitDialog) return;
-
-    exitDialog.remove();
-    exitDialog = null;
-  }
-
-  // Pengaman tombol Back Android melalui CloseWatcher.
-  function syncDashboardCloseWatcher() {
     if (activePage !== "dashboard") {
       if (dashboardCloseWatcher) {
         dashboardCloseWatcher.destroy();
@@ -225,42 +105,31 @@ document.addEventListener("DOMContentLoaded", () => {
       return;
     }
 
-    if (
-      dashboardCloseWatcher ||
-      typeof window.CloseWatcher !== "function"
-    ) {
-      return;
-    }
+    if (dashboardCloseWatcher) return;
 
     try {
       const watcher = new window.CloseWatcher();
+
       dashboardCloseWatcher = watcher;
 
       watcher.addEventListener("cancel", event => {
-        if (exitApproved) return;
-
-        // Cegah aplikasi langsung tertutup.
-        event.preventDefault();
-
-        showExitDialog(
-          () => {
-            // Batal: tetap di Dashboard.
-          },
-          () => {
-            // Oke: izinkan proses keluar.
-            exitApproved = true;
-            watcher.close();
-          }
+        // Konfirmasi harus dijalankan langsung saat Back diterima.
+        // Jika Batal, batalkan event agar aplikasi tetap terbuka.
+        const confirmExit = window.confirm(
+          "Apakah Anda yakin ingin keluar dari GJOPS?"
         );
+
+        if (!confirmExit) {
+          event.preventDefault();
+        }
       });
 
       watcher.addEventListener("close", () => {
         dashboardCloseWatcher = null;
+        exitApproved = true;
 
-        if (exitApproved) {
-          // Lewati sentinel dan riwayat dasar aplikasi.
-          window.history.go(-2);
-        }
+        // Lewati entri sentinel dan base Dashboard.
+        window.history.go(-2);
       });
 
     } catch (error) {
@@ -345,7 +214,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     activePage = page;
 
-    // Aktifkan pengaman hanya ketika berada di Dashboard.
+    // Aktifkan pengaman hanya saat berada di Dashboard.
     syncDashboardCloseWatcher();
 
     sections.forEach(section => {
@@ -390,11 +259,16 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
-  // Sinkronisasi navigasi Back dan Forward.
+  // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
     if (exitApproved) return;
 
     let page = event.state?.techOpsPage;
+
+    // CloseWatcher menangani permintaan keluar jika tersedia.
+    // Popstate hanya menjadi pengaman cadangan.
+    const useCloseWatcher =
+      typeof window.CloseWatcher === "function";
 
     const isDashboardExit =
       activePage === "dashboard" &&
@@ -406,9 +280,20 @@ document.addEventListener("DOMContentLoaded", () => {
         )
       );
 
-    // Fallback jika CloseWatcher tidak tersedia/aktif.
-    if (!dashboardCloseWatcher && isDashboardExit) {
-      // Pasang kembali pengaman sebelum dialog muncul.
+    if (!useCloseWatcher && isDashboardExit) {
+      const confirmExit = window.confirm(
+        "Apakah Anda yakin ingin keluar dari GJOPS?"
+      );
+
+      if (confirmExit) {
+        exitApproved = true;
+
+        // Lanjutkan Back keluar dari entri dasar.
+        window.history.back();
+        return;
+      }
+
+      // Batal: pulihkan pengaman Back.
       const currentState =
         window.history.state &&
         typeof window.history.state === "object"
@@ -423,17 +308,6 @@ document.addEventListener("DOMContentLoaded", () => {
         },
         "",
         window.location.href
-      );
-
-      showExitDialog(
-        () => {
-          // Batal: tetap di Dashboard.
-        },
-        () => {
-          // Oke: keluar dari aplikasi.
-          exitApproved = true;
-          window.history.go(-2);
-        }
       );
 
       return;
@@ -497,6 +371,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Pengaman aksi Admin melalui event delegation.
+  // Berlaku juga untuk tombol yang dibuat dinamis oleh modul.
   document.addEventListener("click", event => {
     const action = event.target.closest("[data-admin-action]");
 
