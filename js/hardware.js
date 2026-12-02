@@ -359,7 +359,7 @@
             type="button"
             title="Salin Perintah Windows"
             aria-label="Salin Perintah Windows">
-            ${window.TechOpsIcons.render("file-text")}
+            ${window.TechOpsIcons.render("copy")}
           </button>
           <code>${esc(POWERSHELL_COMMAND)}</code>
         </div>
@@ -379,7 +379,7 @@
             type="button"
             title="Salin Perintah Linux"
             aria-label="Salin Perintah Linux">
-            ${window.TechOpsIcons.render("file-text")}
+            ${window.TechOpsIcons.render("copy")}
           </button>
           <code>${esc(LINUX_COMMAND)}</code>
         </div>
