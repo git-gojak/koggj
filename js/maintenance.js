@@ -1554,7 +1554,7 @@ function formatDate(value) {
 
           <button
             type="button"
-            class="maintenance-modal-close"
+            class="modal-close"
             id="maintenanceModalClose"
             aria-label="Tutup"
           >
