@@ -447,19 +447,23 @@
               <option value="50">50</option>
               <option value="all">all</option>
 
-            </select>
-
-            <button
-              class="inventory-button"
-              data-prev="${type}">
-              ‹
-            </button>
-
-            <button
-              class="inventory-button"
-              data-next="${type}">
-              ›
-            </button>
+            </select>    
+<button
+  type="button"
+  class="inventory-button"
+  data-prev="${type}"
+  aria-label="Halaman sebelumnya"
+  title="Sebelumnya">
+  ${window.TechOpsIcons.render("back")}
+</button>
+<button
+  type="button"
+  class="inventory-button"
+  data-next="${type}"
+  aria-label="Halaman berikutnya"
+  title="Berikutnya">
+  ${window.TechOpsIcons.render("next")}
+</button>
 
           </div>
         </div>
