@@ -206,29 +206,30 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
-    // Sinkronisasi navigasi browser Back dan Forward.
+  
+  // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
     if (exitApproved) return;
 
     let page = event.state?.techOpsPage;
 
-    // Konfirmasi keluar ketika posisi kembali ke dasar Dashboard.
+    // Dashboard: konfirmasi jika Back mengarah ke luar
+    // atau kembali ke entri Dashboard.
     if (
-      page === "dashboard" &&
-      event.state?.techOpsExitGuard === "base"
+      activePage === "dashboard" &&
+      (!pageTitles[page] || page === "dashboard")
     ) {
       const confirmExit = window.confirm(
         "Apakah Anda yakin ingin keluar dari GJOPS?"
       );
 
       if (confirmExit) {
-        // Izinkan aplikasi keluar pada percobaan ini.
         exitApproved = true;
         window.history.back();
         return;
       }
 
-      // Batal: pasang kembali pengaman Back.
+      // Batal: pulihkan pengaman Back.
       const currentState =
         window.history.state &&
         typeof window.history.state === "object"
@@ -263,7 +264,10 @@ document.addEventListener("DOMContentLoaded", () => {
           : {};
 
       window.history.replaceState(
-        { ...currentState, techOpsPage: "dashboard" },
+        {
+          ...currentState,
+          techOpsPage: "dashboard"
+        },
         "",
         window.location.href
       );
