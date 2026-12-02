@@ -23,7 +23,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
     },
-        "ink-request": {
+    "ink-request": {
       title: "Pengajuan Tinta",
       subtitle: "Perencanaan kebutuhan dan pembelian tinta"
     },
@@ -41,9 +41,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const sections = document.querySelectorAll(".page-section");
 
   let activePage = "dashboard";
-  
-    // Pengaman tombol Back saat berada di Dashboard.
   let exitApproved = false;
+  let dashboardCloseWatcher = null;
 
   const currentHistoryState =
     window.history.state &&
@@ -65,14 +64,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // Riwayat pengaman untuk konfirmasi keluar.
   window.history.pushState(
     {
-      ...currentHistoryState,
+      ...window.history.state,
       techOpsPage: "dashboard",
       techOpsExitGuard: "sentinel"
     },
     "",
     window.location.href
   );
-  
+
   const pageTitle = document.getElementById("pageTitle");
   const pageSubtitle = document.getElementById("pageSubtitle");
   const sidebar = document.getElementById("sidebar");
@@ -89,6 +88,56 @@ document.addEventListener("DOMContentLoaded", () => {
 
     alert(message);
     return false;
+  }
+
+  // Pengaman Back Android melalui CloseWatcher.
+  function syncDashboardCloseWatcher() {
+    if (typeof window.CloseWatcher !== "function") {
+      return;
+    }
+
+    if (activePage !== "dashboard") {
+      if (dashboardCloseWatcher) {
+        dashboardCloseWatcher.destroy();
+        dashboardCloseWatcher = null;
+      }
+
+      return;
+    }
+
+    if (dashboardCloseWatcher) return;
+
+    try {
+      const watcher = new window.CloseWatcher();
+
+      dashboardCloseWatcher = watcher;
+
+      watcher.addEventListener("cancel", event => {
+        const confirmExit = window.confirm(
+          "Apakah Anda yakin ingin keluar dari GJOPS?"
+        );
+
+        if (!confirmExit) {
+          event.preventDefault();
+        }
+      });
+
+      watcher.addEventListener("close", () => {
+        dashboardCloseWatcher = null;
+        exitApproved = true;
+
+        // Lewati entri sentinel dan base Dashboard.
+        window.history.go(-2);
+      });
+
+    } catch (error) {
+      dashboardCloseWatcher = null;
+
+      console.warn(
+        "CloseWatcher tidak dapat diaktifkan:",
+        error
+      );
+    }
   }
 
   // Tampilkan/sembunyikan elemen khusus Admin.
@@ -113,16 +162,15 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     );
 
-    // Jangan biarkan halaman QR Generator tetap terbuka setelah logout
-
+    // Jangan biarkan halaman khusus Admin tetap terbuka setelah logout.
     if (
       !authenticated &&
       ["qr-generator", "ink-request"].includes(activePage)
     ) {
       navigateTo("dashboard", { replaceHistory: true });
     }
-  }   
-  
+  }
+
   function navigateTo(page, options = {}) {
     if (!pageTitles[page]) return;
 
@@ -163,6 +211,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     activePage = page;
+
+    // Aktifkan pengaman hanya saat berada di Dashboard.
+    syncDashboardCloseWatcher();
 
     sections.forEach(section => {
       section.classList.toggle(
@@ -206,25 +257,36 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
-  
   // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
     if (exitApproved) return;
 
     let page = event.state?.techOpsPage;
 
-    // Dashboard: konfirmasi jika Back mengarah ke luar
-    // atau kembali ke entri Dashboard.
-    if (
+    // CloseWatcher menangani permintaan keluar jika tersedia.
+    // Popstate hanya menjadi pengaman cadangan.
+    const useCloseWatcher =
+      typeof window.CloseWatcher === "function";
+
+    const isDashboardExit =
       activePage === "dashboard" &&
-      (!pageTitles[page] || page === "dashboard")
-    ) {
+      (
+        !pageTitles[page] ||
+        (
+          page === "dashboard" &&
+          event.state?.techOpsExitGuard !== "sentinel"
+        )
+      );
+
+    if (!useCloseWatcher && isDashboardExit) {
       const confirmExit = window.confirm(
         "Apakah Anda yakin ingin keluar dari GJOPS?"
       );
 
       if (confirmExit) {
         exitApproved = true;
+
+        // Lanjutkan Back keluar dari entri dasar.
         window.history.back();
         return;
       }
@@ -354,4 +416,5 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Sinkronisasi tampilan awal.
   refreshAdminUI();
+  syncDashboardCloseWatcher();
 });
