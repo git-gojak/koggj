@@ -1,4 +1,3 @@
-
 document.addEventListener("DOMContentLoaded", () => {
   "use strict";
 
@@ -37,16 +36,15 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
+  const ADMIN_ONLY_PAGES = new Set(["qr-generator", "ink-request"]);
   const navButtons = document.querySelectorAll("[data-page]");
   const sections = document.querySelectorAll(".page-section");
 
   let activePage = "dashboard";
   let exitApproved = false;
-  let dashboardCloseWatcher = null;
 
   const currentHistoryState =
-    window.history.state &&
-    typeof window.history.state === "object"
+    window.history.state && typeof window.history.state === "object"
       ? window.history.state
       : {};
 
@@ -64,7 +62,7 @@ document.addEventListener("DOMContentLoaded", () => {
   // Riwayat pengaman untuk konfirmasi keluar.
   window.history.pushState(
     {
-      ...window.history.state,
+      ...currentHistoryState,
       techOpsPage: "dashboard",
       techOpsExitGuard: "sentinel"
     },
@@ -85,18 +83,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function requireAdmin(message = "Fitur ini hanya dapat digunakan Admin.") {
     if (isAdmin()) return true;
-
     alert(message);
     return false;
   }
 
-    // CloseWatcher dinonaktifkan.
-  // Pengamanan Back Dashboard ditangani oleh popstate.
-  function syncDashboardCloseWatcher() {
-    return;
-  }
-
-  // Tampilkan/sembunyikan elemen khusus Admin.
   function refreshAdminUI() {
     const authenticated = isAdmin();
 
@@ -106,10 +96,10 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     document.querySelectorAll("[data-admin-action]").forEach(element => {
-      element.setAttribute(
-        "aria-disabled",
-        String(!authenticated)
-      );
+      element.setAttribute("aria-disabled", String(!authenticated));
+      if ("disabled" in element) {
+        element.disabled = !authenticated;
+      }
     });
 
     document.dispatchEvent(
@@ -118,11 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
       })
     );
 
-    // Jangan biarkan halaman khusus Admin tetap terbuka setelah logout.
-    if (
-      !authenticated &&
-      ["qr-generator", "ink-request"].includes(activePage)
-    ) {
+    if (!authenticated && ADMIN_ONLY_PAGES.has(activePage)) {
       navigateTo("dashboard", { replaceHistory: true });
     }
   }
@@ -130,25 +116,21 @@ document.addEventListener("DOMContentLoaded", () => {
   function navigateTo(page, options = {}) {
     if (!pageTitles[page]) return;
 
-    if (
-      page === "qr-generator" &&
-      !requireAdmin("QR Generator hanya dapat digunakan Admin.")
-    ) {
+    if (page === "qr-generator" && !requireAdmin("QR Generator hanya dapat digunakan Admin.")) {
       return;
     }
 
-    if (
-      page === "ink-request" &&
-      !requireAdmin("Pengajuan Tinta hanya dapat digunakan Admin.")
-    ) {
+    if (page === "ink-request" && !requireAdmin("Pengajuan Tinta hanya dapat digunakan Admin.")) {
       return;
     }
 
-    if (page === activePage) return;
+    if (page === activePage) {
+      closeSidebar();
+      return;
+    }
 
     const currentState =
-      window.history.state &&
-      typeof window.history.state === "object"
+      window.history.state && typeof window.history.state === "object"
         ? window.history.state
         : {};
 
@@ -168,21 +150,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
     activePage = page;
 
-    // Aktifkan pengaman hanya saat berada di Dashboard.
-    syncDashboardCloseWatcher();
-
     sections.forEach(section => {
-      section.classList.toggle(
-        "active",
-        section.id === `page-${page}`
-      );
+      section.classList.toggle("active", section.id === `page-${page}`);
     });
 
     navButtons.forEach(button => {
-      button.classList.toggle(
-        "active",
-        button.dataset.page === page
-      );
+      button.classList.toggle("active", button.dataset.page === page);
     });
 
     if (pageTitle) {
@@ -213,40 +186,29 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
-  // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
     if (exitApproved) return;
 
     let page = event.state?.techOpsPage;
 
-        // Pengamanan Back Dashboard menggunakan popstate.
     const isDashboardExit =
       activePage === "dashboard" &&
       (
         !pageTitles[page] ||
-        (
-          page === "dashboard" &&
-          event.state?.techOpsExitGuard !== "sentinel"
-        )
+        (page === "dashboard" && event.state?.techOpsExitGuard !== "sentinel")
       );
 
     if (isDashboardExit) {
-      const confirmExit = window.confirm(
-        "Apakah Anda yakin ingin keluar dari GJOPS?"
-      );
+      const confirmExit = window.confirm("Apakah Anda yakin ingin keluar dari GJOPS?");
 
       if (confirmExit) {
         exitApproved = true;
-
-        // Lanjutkan Back keluar dari entri dasar.
         window.history.back();
         return;
       }
 
-      // Batal: pulihkan pengaman Back.
       const currentState =
-        window.history.state &&
-        typeof window.history.state === "object"
+        window.history.state && typeof window.history.state === "object"
           ? window.history.state
           : {};
 
@@ -267,21 +229,14 @@ document.addEventListener("DOMContentLoaded", () => {
       page = "dashboard";
     }
 
-    if (
-      !isAdmin() &&
-      ["qr-generator", "ink-request"].includes(page)
-    ) {
+    if (!isAdmin() && ADMIN_ONLY_PAGES.has(page)) {
       const currentState =
-        window.history.state &&
-        typeof window.history.state === "object"
+        window.history.state && typeof window.history.state === "object"
           ? window.history.state
           : {};
 
       window.history.replaceState(
-        {
-          ...currentState,
-          techOpsPage: "dashboard"
-        },
+        { ...currentState, techOpsPage: "dashboard" },
         "",
         window.location.href
       );
@@ -292,17 +247,14 @@ document.addEventListener("DOMContentLoaded", () => {
     navigateTo(page, { fromHistory: true });
   });
 
-  // Navigasi halaman.
   navButtons.forEach(button => {
     button.addEventListener("click", () => {
       navigateTo(button.dataset.page);
     });
   });
 
-  // Sidebar mobile.
   menuToggle?.addEventListener("click", () => {
     const opened = sidebar?.classList.toggle("open");
-
     sidebarOverlay?.classList.toggle("show", !!opened);
     menuToggle.setAttribute("aria-expanded", String(!!opened));
   });
@@ -320,31 +272,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  // Pengaman aksi Admin melalui event delegation.
-  // Berlaku juga untuk tombol yang dibuat dinamis oleh modul.
-  document.addEventListener("click", event => {
+  function guardAdminEvent(event) {
     const action = event.target.closest("[data-admin-action]");
-
     if (!action) return;
 
     if (!requireAdmin()) {
       event.preventDefault();
       event.stopImmediatePropagation();
     }
-  }, true);
+  }
 
-  document.addEventListener("submit", event => {
-    const form = event.target.closest("[data-admin-action]");
+  document.addEventListener("click", guardAdminEvent, true);
+  document.addEventListener("submit", guardAdminEvent, true);
 
-    if (!form) return;
-
-    if (!requireAdmin()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
-  }, true);
-
-  // Tombol QR tengah untuk publik dan Admin.
   mobileQrButton?.addEventListener("click", () => {
     if (window.MaintenancePage?.openScanner) {
       window.MaintenancePage.openScanner();
@@ -354,10 +294,8 @@ document.addEventListener("DOMContentLoaded", () => {
     alert("Modul QR belum siap. Silakan muat ulang halaman.");
   });
 
-  // Perbarui tampilan saat status autentikasi berubah.
   document.addEventListener("techops:authchange", refreshAdminUI);
 
-  // API navigasi dan proteksi untuk modul lain.
   window.TechOps = {
     navigateTo,
     getActivePage: () => activePage,
@@ -366,7 +304,5 @@ document.addEventListener("DOMContentLoaded", () => {
     refreshAdminUI
   };
 
-  // Sinkronisasi tampilan awal.
   refreshAdminUI();
-  syncDashboardCloseWatcher();
 });
