@@ -286,15 +286,18 @@ async function loadData() {
 
     if (grid) {
       grid.innerHTML = `
-        <article class="stat-card dash-stat computer">
+          <article class="stat-card dash-stat computer">
           <div class="stat-icon blue">${iconSvg("computer")}</div>
           <div class="stat-info">
             <span>Total Komputer</span>
-            <strong id="totalComputers">—</strong>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <strong id="totalComputers">—</strong>
+              <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
+            </div>
             <small>
-              <b id="computerAcquired">—</b> Tahun Ini
+              ${iconSvg("plus")} <b id="computerAcquired">—</b> Ditambahkan
               <i>·</i>
-              <b id="computerArchived">—</b> Arsip
+              ${iconSvg("trash")} <b id="computerArchived">—</b> Diarsipkan
             </small>
           </div>
         </article>
@@ -303,11 +306,14 @@ async function loadData() {
           <div class="stat-icon teal">${iconSvg("printer")}</div>
           <div class="stat-info">
             <span>Total Printer</span>
-            <strong id="totalPrinters">—</strong>
+            <div style="display:flex;align-items:baseline;gap:8px">
+              <strong id="totalPrinters">—</strong>
+              <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
+            </div>
             <small>
-              <b id="printerAcquired">—</b> Tahun Ini
+              ${iconSvg("plus")} <b id="printerAcquired">—</b> Ditambahkan
               <i>·</i>
-              <b id="printerArchived">—</b> Arsip
+              ${iconSvg("trash")} <b id="printerArchived">—</b> Diarsipkan
             </small>
           </div>
         </article>
@@ -914,7 +920,10 @@ const pagination = allRows.length
         return `
           <div class="dashboard-schedule-item">
             <div>
-              <strong>${esc(computerName)}</strong>
+              <strong>
+                ${iconSvg("computer")}
+                ${esc(computerName)}
+              </strong>
               <small>${computerDetail}</small>
             </div>
             <time>${esc(fmtDate(date))}</time>
@@ -954,7 +963,10 @@ const pagination = allRows.length
         return `
           <div class="dashboard-schedule-item">
             <div>
-              <strong>${esc(printerUnit)}</strong>
+              <strong>
+                ${iconSvg("printer")}
+                ${esc(printerUnit)}
+              </strong>
               <small>
                 ${esc(printerBrand)} - ${esc(printerModel)} - ${esc(printerSerial)}
               </small>
