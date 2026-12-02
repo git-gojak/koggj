@@ -42,7 +42,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let activePage = "dashboard";
   
-  // Pengaman tombol Back saat berada di Dashboard.
+    // Pengaman tombol Back saat berada di Dashboard.
   let exitApproved = false;
 
   const currentHistoryState =
@@ -72,7 +72,7 @@ document.addEventListener("DOMContentLoaded", () => {
     "",
     window.location.href
   );
-
+  
   const pageTitle = document.getElementById("pageTitle");
   const pageSubtitle = document.getElementById("pageSubtitle");
   const sidebar = document.getElementById("sidebar");
@@ -206,16 +206,13 @@ document.addEventListener("DOMContentLoaded", () => {
     menuToggle?.setAttribute("aria-expanded", "false");
   }
 
-  // Sinkronisasi navigasi browser Back dan Forward.
-  
-  
-  // Sinkronisasi navigasi browser Back dan Forward.
+    // Sinkronisasi navigasi browser Back dan Forward.
   window.addEventListener("popstate", event => {
     if (exitApproved) return;
 
     let page = event.state?.techOpsPage;
 
-    // Konfirmasi jika Back ditekan dari Dashboard.
+    // Konfirmasi keluar ketika posisi kembali ke dasar Dashboard.
     if (
       page === "dashboard" &&
       event.state?.techOpsExitGuard === "base"
@@ -225,13 +222,29 @@ document.addEventListener("DOMContentLoaded", () => {
       );
 
       if (confirmExit) {
+        // Izinkan aplikasi keluar pada percobaan ini.
         exitApproved = true;
         window.history.back();
         return;
       }
 
-      // Jika batal, kembalikan posisi history ke Dashboard.
-      window.history.forward();
+      // Batal: pasang kembali pengaman Back.
+      const currentState =
+        window.history.state &&
+        typeof window.history.state === "object"
+          ? window.history.state
+          : {};
+
+      window.history.pushState(
+        {
+          ...currentState,
+          techOpsPage: "dashboard",
+          techOpsExitGuard: "sentinel"
+        },
+        "",
+        window.location.href
+      );
+
       return;
     }
 
@@ -259,14 +272,6 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     navigateTo(page, { fromHistory: true });
-  });
-  
-  // Pengaman tambahan saat aplikasi akan ditinggalkan.
-  window.addEventListener("beforeunload", event => {
-    if (exitApproved) return;
-
-    event.preventDefault();
-    event.returnValue = "";
   });
 
   // Navigasi halaman.
