@@ -487,33 +487,48 @@
 
     const filename = `Pengajuan_Tinta_${datePart}.pdf`;
 
-    await window.html2pdf()
-      .set({
-        margin: [12, 12, 12, 12],
-        filename,
-        image: {
-          // PNG menghindari kegagalan pengenalan tipe JPEG pada jsPDF tertentu.
-          type: "png"
-        },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          logging: false,
-          windowWidth: 850,
-          imageTimeout: 15000
-        },
-        jsPDF: {
-          unit: "mm",
-          format: "a4",
-          orientation: "portrait"
-        },
-        pagebreak: {
-          mode: ["css", "legacy"]
-        }
-      })
-      .from(printBody)
-      .save();
+  
+const pdfWorker = window.html2pdf()
+  .set({
+    margin: [12, 12, 12, 12],
+    filename,
+    image: {
+      type: "jpeg",
+      quality: 0.95
+    },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff",
+      logging: true,
+      windowWidth: 850,
+      imageTimeout: 15000
+    },
+    jsPDF: {
+      unit: "mm",
+      format: "a4",
+      orientation: "portrait"
+    },
+    pagebreak: {
+      mode: ["css", "legacy"]
+    }
+  })
+  .from(printBody);
+
+console.log("[PDF] Tahap canvas");
+await pdfWorker.toCanvas();
+
+console.log("[PDF] Tahap image");
+await pdfWorker.toImg();
+
+console.log("[PDF] Tahap PDF");
+await pdfWorker.toPdf();
+
+console.log("[PDF] Tahap simpan");
+await pdfWorker.save();
+
+console.log("[PDF] Selesai");
+
 
     onProgress?.("File PDF berhasil dibuat.");
     return true;
