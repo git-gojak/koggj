@@ -922,11 +922,6 @@ async function exportPDF(data, printWindow, onProgress) {
          "ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi."
         );
     }
-    if (!window.ExcelJS) {
-      alert("ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi.");
-      return;
-    }
-
     try {
       const workbook = new window.ExcelJS.Workbook();
       workbook.creator = "GoJak TechOps";
@@ -1122,14 +1117,10 @@ async function exportPDF(data, printWindow, onProgress) {
       } catch (error) {
         console.error("Export Excel gagal:", error);
         throw error;
-      } finally {
-      const currentButton = $("#inkExportButton");
-      if (currentButton) {
-        currentButton.disabled = false;
-        currentButton.innerHTML = `${icon("file-spreadsheet")} Excel (.xlsx)`;
-      }
-    }
+      } 
   }
+
+   
 
 // =======================================================
 // PUBLIC EXPORT ENGINE
