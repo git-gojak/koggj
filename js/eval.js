@@ -198,7 +198,21 @@
       ? Number(match[1])
       : null;
   }
+  function getIntelGeneration(value) {
+    const text = String(value ?? "").toUpperCase();
 
+    const match = text.match(
+      /\bI[3579][-\s]?(\d{4,5})\b/
+    );
+
+    if (!match) return null;
+
+    const model = match[1];
+
+    return model.length === 5
+      ? Number(model.slice(0, 2))
+      : Number(model.charAt(0));
+  }
   function getRam(value) {
     const text = String(value ?? "").toUpperCase();
 
@@ -392,9 +406,9 @@
       )
     });
 
-    const cpuClass = getCpuClass(
-      row[rules.cpu.field]
-    );
+       const cpuRaw = row[rules.cpu.field];
+    const cpuClass = getCpuClass(cpuRaw);
+    const intelGeneration = getIntelGeneration(cpuRaw);
 
     const cpuStatus = cpuClass === null
       ? rules.cpu.unknownStatus
@@ -407,19 +421,8 @@
       ? rules.cpu.unknownReason
       : (
           rules.cpu.reasons?.[String(cpuClass)] ||
-          `Kelas prosesor ${row[rules.cpu.field] || "tidak diketahui"} dinilai ${statusLabel(cpuStatus, cfg)}.`
+          `Kelas prosesor ${cpuRaw || "tidak diketahui"} dinilai ${statusLabel(cpuStatus, cfg)}.`
         );
-
-    parameters.push({
-      key: "cpu",
-      ...makeParam(
-        "Kelas CPU",
-        row[rules.cpu.field],
-        cpuStatus,
-        cpuReason,
-        cfg
-      )
-    });
 
     const coreValue = row[rules.core.field];
 
@@ -428,18 +431,15 @@
         ? NaN
         : Number(coreValue);
 
-    parameters.push({
-      key: "core",
-      ...evaluateBands(
-        coreNumber,
-        rules.core.bands,
-        rules.core.missingStatus,
-        rules.core.missingReason,
-        "Core",
-        coreValue,
-        cfg
-      )
-    });
+    const coreParam = evaluateBands(
+      coreNumber,
+      rules.core.bands,
+      rules.core.missingStatus,
+      rules.core.missingReason,
+      "Core",
+      coreValue,
+      cfg
+    );
 
     const threadValue = row[rules.thread.field];
 
@@ -448,19 +448,61 @@
         ? NaN
         : Number(threadValue);
 
-    parameters.push({
-      key: "thread",
-      ...evaluateBands(
-        threadNumber,
-        rules.thread.bands,
-        rules.thread.missingStatus,
-        rules.thread.missingReason,
-        "Thread",
-        threadValue,
-        cfg
-      )
-    });
+    const threadParam = evaluateBands(
+      threadNumber,
+      rules.thread.bands,
+      rules.thread.missingStatus,
+      rules.thread.missingReason,
+      "Thread",
+      threadValue,
+      cfg
+    );
 
+    let processorParam;
+
+    if (intelGeneration !== null) {
+      processorParam = evaluateBands(
+        intelGeneration,
+        rules.processor.intelGeneration,
+        rules.cpu.unknownStatus,
+        rules.cpu.unknownReason,
+        "Prosesor",
+        `${cpuRaw} (Generasi ${intelGeneration})`,
+        cfg
+      );
+    } else {
+      const processorResult = weightedResult(
+        [
+          { key: "cpu", status: cpuStatus },
+          { key: "core", status: coreParam.status },
+          { key: "thread", status: threadParam.status }
+        ],
+        {
+          cpu: 1,
+          core: 1,
+          thread: 1
+        },
+        cfg
+      );
+
+      processorParam = makeParam(
+        "Prosesor",
+        [
+          cpuRaw || "CPU tidak tercatat",
+          `Core: ${coreValue ?? "Tidak tercatat"}`,
+          `Thread: ${threadValue ?? "Tidak tercatat"}`
+        ].join(" · "),
+        processorResult.status,
+        "Penilaian prosesor AMD atau prosesor non-Intel menggunakan gabungan aturan kelas CPU, Core, dan Thread yang lama.",
+        cfg
+      );
+    }
+
+    parameters.push({
+      key: "processor",
+      ...processorParam
+    });
+    
     const ramRaw = row[rules.ram.field];
     const ram = getRam(ramRaw);
 
@@ -569,6 +611,7 @@
 
     const specialMatched = Boolean(
       special.enabled &&
+      intelGeneration === null &&
       age !== null &&
       age >= Number(conditions.minAge) &&
       cpuClass === Number(conditions.cpuClass) &&
