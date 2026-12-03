@@ -436,57 +436,18 @@
 
    //pdf
   
-async function exportPDF(data, onProgress) {
+
+async function exportPDF(data, onProgress, printWindow) {
   if (!data) {
     throw new Error("Data kebutuhan tinta belum tersedia.");
   }
 
-  if (typeof window.html2pdf !== "function") {
-    throw new Error(
-      "Library PDF belum tersedia. Periksa koneksi internet dan muat ulang aplikasi."
-    );
+  if (!printWindow || printWindow.closed) {
+    throw new Error("Tab laporan tidak tersedia.");
   }
 
   const documentHTML = buildPrintDocument(data);
-  const iframe = document.createElement("iframe");
 
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.position = "fixed";
-  iframe.style.left = "-10000px";
-  iframe.style.top = "0";
-  iframe.style.width = "850px";
-  iframe.style.height = "1200px";
-  iframe.style.border = "0";
-
-  const loadPromise = new Promise((resolve, reject) => {
-    iframe.addEventListener("load", resolve, { once: true });
-    iframe.addEventListener(
-      "error",
-      () => reject(new Error("Dokumen PDF gagal disiapkan.")),
-      { once: true }
-    );
-  });
-
-  try {
-    document.body.appendChild(iframe);
-    iframe.srcdoc = documentHTML;
-
-    await loadPromise;
-
-    const printBody = iframe.contentDocument?.body;
-
-    if (!printBody) {
-      throw new Error("Isi dokumen PDF tidak ditemukan.");
-    }
-
-    const now = new Date();
-    const datePart = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0")
-    ].join("-");
-
-    const filename = `Pengajuan_Tinta_${datePart}.pdf`;
 
     const printCSS = `
       html,
