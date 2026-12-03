@@ -91,6 +91,7 @@
       printers: null
     }
   };
+  let exportBusy = false;
 
   const $ = (selector, root = document) =>
     root.querySelector(selector);
@@ -364,6 +365,27 @@
             Scan Spesifikasi
           </button>
         ` : ""}
+        ${type === "printers" ? `
+        <button
+          class="inventory-button"
+          type="button"
+          data-ink-export="pdf"
+          data-admin-action
+          ${isAdmin() ? "" : "hidden"}>
+          ${inventoryIcon("pdf")}
+          PDF
+        </button>
+      
+        <button
+          class="inventory-button inventory-primary"
+          type="button"
+          data-ink-export="excel"
+          data-admin-action
+          ${isAdmin() ? "" : "hidden"}>
+          ${inventoryIcon("file-spreadsheet")}
+          Excel
+        </button>
+      ` : ""}
           <button
             class="inventory-button inventory-primary"
             type="button"
@@ -805,6 +827,126 @@
   function closeModal() {
     $(".inventory-modal-overlay")?.remove();
   }
+  // =======================================================
+// EKSPOR KEBUTUHAN TINTA
+// =======================================================
+
+async function startInkExport(format) {
+  if (!isAdmin() || exportBusy) return;
+
+  exportBusy = true;
+
+  // PDF harus membuka tab secara langsung dari klik pengguna
+  // agar tidak terkena pemblokiran pop-up browser.
+  const printWindow = format === "pdf"
+    ? window.open("", "_blank")
+    : null;
+
+  const title = format === "pdf"
+    ? "Ekspor PDF Kebutuhan Tinta"
+    : "Ekspor Excel Kebutuhan Tinta";
+
+  const overlay = openModal(
+    title,
+    `
+      <p id="inkExportStatus">
+        Proses sedang dimulai...
+      </p>
+
+      <div
+        class="inventory-detail-grid"
+        id="inkExportLog">
+      </div>
+
+      <div class="inventory-form-footer">
+        <button
+          type="button"
+          class="inventory-button"
+          data-export-close
+          disabled>
+          Tunggu...
+        </button>
+      </div>
+    `
+  );
+
+  const status = overlay.querySelector("#inkExportStatus");
+  const log = overlay.querySelector("#inkExportLog");
+  const closeButton = overlay.querySelector("[data-export-close]");
+
+  let step = 0;
+
+  function addLog(message) {
+    step++;
+
+    const item = document.createElement("div");
+    item.className = "inventory-detail-item";
+
+    const label = document.createElement("small");
+    label.textContent = `Langkah ${step}`;
+
+    const value = document.createElement("strong");
+    value.textContent = message;
+
+    item.append(label, value);
+    log.appendChild(item);
+
+    status.textContent = message;
+  }
+
+  closeButton.addEventListener("click", closeModal);
+
+  try {
+    if (format === "pdf" && !printWindow) {
+      throw new Error(
+        "Jendela PDF diblokir browser. Izinkan pop-up untuk situs ini."
+      );
+    }
+
+    const engine = window.TechOpsInkExport;
+
+    if (!engine || typeof engine.run !== "function") {
+      throw new Error("Mesin ekspor tinta belum tersedia.");
+    }
+
+    await engine.run(format, {
+      printWindow,
+      onProgress: addLog
+    });
+
+    status.textContent = format === "pdf"
+      ? "Dokumen PDF siap. Jendela cetak telah dibuka."
+      : "File Excel berhasil dibuat dan unduhan dimulai.";
+
+    addLog(
+      format === "pdf"
+        ? "Proses PDF selesai."
+        : "Proses Excel selesai."
+    );
+
+    closeButton.disabled = false;
+    closeButton.textContent = "Tutup";
+
+  } catch (error) {
+    console.error("Ekspor kebutuhan tinta gagal:", error);
+
+    status.textContent = "Proses ekspor gagal.";
+
+    addLog(
+      error?.message || "Terjadi kesalahan yang tidak diketahui."
+    );
+
+    closeButton.disabled = false;
+    closeButton.textContent = "Tutup";
+
+    if (printWindow && !printWindow.closed) {
+      printWindow.close();
+    }
+
+  } finally {
+    exportBusy = false;
+  }
+}
 
   // =======================================================
   // ICON
@@ -1125,6 +1267,15 @@
     const button = event.target.closest("button");
 
     if (!button) return;
+    const inkExport = button.dataset.inkExport;
+
+    if (inkExport) {
+      if (isAdmin()) {
+        startInkExport(inkExport);
+      }
+    
+      return;
+    }
 
     const type =
       button.dataset.add ||
@@ -1265,7 +1416,9 @@
 
   function refreshAdminButtons() {
     document
-      .querySelectorAll("[data-add], [data-hardware-scan]")
+      .querySelectorAll(
+        "[data-add], [data-hardware-scan], [data-ink-export]"
+      )
       .forEach(button => {
         button.hidden = !isAdmin();
       });
