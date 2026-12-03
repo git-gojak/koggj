@@ -492,7 +492,7 @@
           </table>
         </section>
 
-        <section class="print-section">
+        <section class="print-section print-page-break">
           <h2>B. Rekapitulasi Berdasarkan Tipe Tinta</h2>
 
           <table>
@@ -541,7 +541,7 @@
           </table>
         </section>
 
-        <section class="print-section print-page-break">
+        <section class="print-section">
           <h2>C. Rencana Pembelian Empat Tahap</h2>
           ${stageSections}
         </section>
