@@ -1131,13 +1131,51 @@ async function exportPDF(data, printWindow, onProgress) {
     }
   }
 
-  document.addEventListener("techops:pagechange", event => {
-    if (event.detail?.page === "ink-request") render();
-  });
+// =======================================================
+// PUBLIC EXPORT ENGINE
+// =======================================================
 
-  document.addEventListener("techops:authchange", () => {
-    if (window.TechOps?.getActivePage() === "ink-request") render();
-  });
+async function run(format, options = {}) {
+  if (!isAdmin()) {
+    throw new Error("Ekspor kebutuhan tinta hanya dapat digunakan Admin.");
+  }
 
-  window.InkRequestPage = { render, refresh };
+  if (state.loading) {
+    throw new Error("Proses ekspor sedang berjalan.");
+  }
+
+  state.loading = true;
+
+  try {
+    const data = await loadData(options.onProgress);
+
+    if (format === "pdf") {
+      await exportPDF(
+        data,
+        options.printWindow,
+        options.onProgress
+      );
+
+      return true;
+    }
+
+    if (format === "excel") {
+      await exportExcel(
+        data,
+        options.onProgress
+      );
+
+      return true;
+    }
+
+    throw new Error("Format ekspor tidak dikenal.");
+
+  } finally {
+    state.loading = false;
+  }
+}
+
+window.TechOpsInkExport = {
+  run
+};
 })();
