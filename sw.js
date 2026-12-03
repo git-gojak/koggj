@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gojak-techops-ui-v8-ink-request";
+const CACHE_NAME = "gojak-techops-ui-v9-printer-export";
 
 const APP_FILES = [
   "./",
