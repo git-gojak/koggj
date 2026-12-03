@@ -2,19 +2,18 @@
    GOJAK TECHOPS — PENGAJUAN TINTA
    File: js/ink.js
 
-   - Admin only
+   - Mesin perhitungan kebutuhan tinta
    - Data dari API printers.list
    - Printer Arsip tidak dihitung
-   - Pembelian dibagi menjadi 4 tahap
-   - Daftar printer tidak terhitung ditampilkan
-   - PDF A4 Portrait memakai css/components.css
-   - Export Excel 3 sheet
+   - Pembagian pembelian menjadi 4 tahap
+   - Ekspor PDF A4 Portrait
+   - Ekspor Excel 3 sheet
+   - Dipanggil oleh tombol ekspor di halaman Inventory
    ========================================================= */
 
 (function () {
   "use strict";
 
-  const $ = (selector, root = document) => root.querySelector(selector);
   const COLORS = ["BK", "C", "M", "Y"];
   const STAGE_NAMES = ["Tahap 1", "Tahap 2", "Tahap 3", "Tahap 4"];
 
@@ -24,11 +23,7 @@
     "664": { BK: 100000, C: 100000, M: 100000, Y: 100000 }
   };
 
-  const state = {
-    data: null,
-    loading: false,
-    lastUpdated: null
-  };
+  const state = { loading: false };
 
   function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -52,39 +47,8 @@
     }).format(Number(value) || 0);
   }
 
-  function formatDate(value) {
-    if (!value) return "-";
-    return new Intl.DateTimeFormat("id-ID", {
-      dateStyle: "medium",
-      timeStyle: "short"
-    }).format(value);
-  }
-
   function isAdmin() {
     return window.TechOpsAPI?.isAuthenticated() === true;
-  }
-
-  function getRoot() {
-    return $("#inkRequestRoot");
-  }
-
-  function icon(name) {
-    if (!window.TechOpsIcons?.render) return "";
-    return window.TechOpsIcons.render(name);
-  }
-
-  function toast(message) {
-    const region = $("#toastRegion");
-    if (!region) {
-      alert(message);
-      return;
-    }
-
-    const node = document.createElement("div");
-    node.className = "toast";
-    node.textContent = message;
-    region.appendChild(node);
-    setTimeout(() => node.remove(), 3500);
   }
 
   function normalizeType(value) {
@@ -228,94 +192,33 @@
       activeCount: activePrinters.length,
       countedPrinters: rows.reduce((sum, row) => sum + row.printers, 0),
       totalBottles,
-      totalCost,
-      stageTotals
+      totalCost
     };
   }
 
-   async function loadData(onProgress) {
-     onProgress?.("Mengambil data printer terbaru...");
-   
-     const printers = await window.TechOpsAPI.get(
-       "printers.list",
-       { includeArchived: true }
-     );
-   
-     onProgress?.("Memvalidasi data printer...");
-   
-     if (!Array.isArray(printers)) {
-       throw new Error("Data printer tidak berbentuk daftar.");
-     }
-   
-     onProgress?.("Menghitung kebutuhan dan pembagian tinta...");
-   
-     state.data = calculate(printers);
-     state.lastUpdated = new Date();
-   
-     return state.data;
-   }
+  async function loadData(onProgress) {
+    onProgress?.("Mengambil data printer terbaru...");
 
-  function renderAccessDenied() {
-    const root = getRoot();
-    if (!root) return;
+    const printers = await window.TechOpsAPI.get(
+      "printers.list",
+      { includeArchived: true }
+    );
 
-    root.innerHTML = `
-      <div class="page-placeholder">
-        <span class="placeholder-icon">${icon("lock")}</span>
-        <h2>Akses Admin diperlukan</h2>
-        <p>Silakan login Admin untuk membuka Pengajuan Tinta.</p>
-        <button class="inventory-button inventory-primary" id="inkOpenLogin" type="button">
-          ${icon("login")}
-          Login Admin
-        </button>
-      </div>
-    `;
+    onProgress?.("Memvalidasi data printer...");
 
-    $("#inkOpenLogin", root)?.addEventListener("click", () => {
-      $("#profileButton")?.click();
-    });
-  }
-
-  function render() {
-    const root = getRoot();
-    if (!root) return;
-
-    if (!isAdmin()) {
-      renderAccessDenied();
-      return;
+    if (!Array.isArray(printers)) {
+      throw new Error("Data printer tidak berbentuk daftar.");
     }
 
-    root.innerHTML = `
-      <div class="inventory-page ink-page">
-        <div class="inventory-heading">
-          <div>
-            <h2>Pengajuan Tinta</h2>
-            <p>Perhitungan kebutuhan dan rencana pembelian printer.</p>
-          </div>
-          <button class="inventory-button" id="inkRefreshButton" type="button">
-            ${icon("refresh-cw")}
-            Perbarui Data
-          </button>
-        </div>
+    onProgress?.("Menghitung kebutuhan dan pembagian tinta...");
 
-        <div class="inventory-footer">
-          <span id="inkLastUpdated">Memuat data printer...</span>
-        </div>
-
-        <div id="inkResults">
-          <div class="maintenance-loading">Menghitung kebutuhan tinta...</div>
-        </div>
-      </div>
-    `;
-
-    $("#inkRefreshButton", root)?.addEventListener("click", refresh);
-    refresh();
+    return calculate(printers);
   }
 
   function getStageTotals(rows) {
     const totals = Array(STAGE_NAMES.length).fill(0);
     rows.forEach(row => {
-      row.stages.forEach((stage, index) => {
+            row.stages.forEach((stage, index) => {
         totals[index] += COLORS.reduce(
           (sum, color) => sum + stage[color] * PRICES[row.type][color], 0
         );
@@ -356,244 +259,6 @@
     });
 
     return [...summary.values()].sort((a, b) => a.type.localeCompare(b.type));
-  }
-
-  function renderStageSummaryHTML(rows, stageIndex) {
-    const summary = getStageTypeSummary(rows, stageIndex);
-    const totals = { BK: 0, C: 0, M: 0, Y: 0 };
-
-    const summaryRows = summary.map(item => {
-      COLORS.forEach(color => { totals[color] += item.quantities[color]; });
-      const bottles = COLORS.reduce(
-        (sum, color) => sum + item.quantities[color], 0
-      );
-
-      return `
-        <tr>
-          <td><strong>${escapeHTML(item.type)}</strong></td>
-          ${COLORS.map(color => `<td>${formatNumber(item.quantities[color])}</td>`).join("")}
-          <td>${formatNumber(bottles)}</td>
-          <td><strong>${formatMoney(item.total)}</strong></td>
-        </tr>
-      `;
-    }).join("");
-
-    const totalBottles = COLORS.reduce((sum, color) => sum + totals[color], 0);
-    const totalCost = summary.reduce((sum, item) => sum + item.total, 0);
-
-    return `
-      <div class="ink-stage-summary">
-        <h4>Ringkasan Pembelian</h4>
-        <div class="inventory-table-wrap">
-          <table class="inventory-table ink-stage-summary-table">
-            <thead>
-              <tr>
-                <th>Tipe</th><th>BK</th><th>C</th><th>M</th><th>Y</th>
-                <th>Total Tinta</th><th>Biaya</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${summaryRows || '<tr><td colspan="7">Belum ada data.</td></tr>'}
-              <tr class="total">
-                <td><strong>TOTAL</strong></td>
-                ${COLORS.map(color => `<td><strong>${formatNumber(totals[color])}</strong></td>`).join("")}
-                <td><strong>${formatNumber(totalBottles)}</strong></td>
-                <td><strong>${formatMoney(totalCost)}</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-  }
-
-  function renderUnsupportedHTML(items) {
-    if (!items.length) return "";
-
-    const rows = items.map(item => `
-      <tr>
-        <td>${escapeHTML(item.unit)}</td>
-        <td>${escapeHTML(item.serial)}</td>
-        <td>${escapeHTML(item.tinta)}</td>
-        <td>${escapeHTML(item.reason)}</td>
-      </tr>
-    `).join("");
-
-    return `
-      <section class="glass-card ink-section ink-unsupported">
-        <div class="card-heading">
-          <h3>Data Printer Tidak Terhitung</h3>
-          <p>${formatNumber(items.length)} printer perlu diperiksa sebelum pengajuan.</p>
-        </div>
-        <div class="inventory-table-wrap">
-          <table class="inventory-table">
-            <thead>
-              <tr><th>Unit</th><th>Serial</th><th>Tipe Tinta</th><th>Keterangan</th></tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      </section>
-    `;
-  }
-
-  function renderResults(data) {
-    const root = $("#inkResults");
-    if (!root) return;
-
-    const totalByColor = color => data.rows.reduce(
-      (sum, row) => sum + row.quantities[color], 0
-    );
-
-    const detailRows = data.rows.map(row => `
-      <tr>
-        <td>${escapeHTML(row.unit)}</td>
-        <td><strong>${escapeHTML(row.type)}</strong></td>
-        <td>${formatNumber(row.printers)}</td>
-        ${COLORS.map(color => `<td>${formatNumber(row.quantities[color])}</td>`).join("")}
-        <td>${formatNumber(getRowBottleCount(row))}</td>
-        <td><strong>${formatMoney(getRowCost(row))}</strong></td>
-      </tr>
-    `).join("");
-
-    const summaryRows = data.typeSummary.map(item => `
-      <tr>
-        <td><strong>${escapeHTML(item.type)}</strong></td>
-        <td>${formatNumber(item.printers)}</td>
-        ${COLORS.map(color => `<td>${formatNumber(item.quantities[color])}</td>`).join("")}
-        <td>${formatNumber(COLORS.reduce((sum, color) => sum + item.quantities[color], 0))}</td>
-        <td><strong>${formatMoney(item.total)}</strong></td>
-      </tr>
-    `).join("");
-
-    const stageTotals = getStageTotals(data.rows);
-
-    const stageSections = STAGE_NAMES.map((name, index) => `
-      <article class="glass-card ink-stage-card">
-        <div class="card-heading ink-stage-heading">
-          <h3>${name}</h3>
-          <p>Anggaran: <strong>${formatMoney(stageTotals[index])}</strong></p>
-        </div>
-        ${renderStageSummaryHTML(data.rows, index)}
-      </article>
-    `).join("");
-
-    root.innerHTML = `
-      <div class="dashboard-grid ink-stat-grid">
-        <article class="stat-card">
-          <div class="stat-icon teal">${icon("printer")}</div>
-          <div class="stat-info">
-            <span>Printer Aktif</span>
-            <strong>${formatNumber(data.activeCount)}</strong>
-            <small>Di luar printer arsip</small>
-          </div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-icon blue">${icon("package")}</div>
-          <div class="stat-info">
-            <span>Total Tinta</span>
-            <strong>${formatNumber(data.totalBottles)}</strong>
-            <small>Kebutuhan keseluruhan</small>
-          </div>
-        </article>
-        <article class="stat-card">
-          <div class="stat-icon green">${icon("wallet")}</div>
-          <div class="stat-info">
-            <span>Total Anggaran</span>
-            <strong>${formatMoney(data.totalCost)}</strong>
-            <small>Harga sesuai tipe tinta</small>
-          </div>
-        </article>
-      </div>
-
-      <section class="glass-card ink-section">
-        <div class="card-heading"><h3>A. Rincian Pengajuan per Unit</h3></div>
-        <div class="inventory-table-wrap">
-          <table class="inventory-table">
-            <thead>
-              <tr>
-                <th>Unit</th><th>Tipe</th><th>Printer</th>
-                <th>BK</th><th>C</th><th>M</th><th>Y</th>
-                <th>Total Tinta</th><th>Total Biaya</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${detailRows || '<tr><td colspan="9">Belum ada data printer yang dapat dihitung.</td></tr>'}
-              <tr class="total">
-                <td colspan="2"><strong>TOTAL</strong></td>
-                <td><strong>${formatNumber(data.countedPrinters)}</strong></td>
-                ${COLORS.map(color => `<td><strong>${formatNumber(totalByColor(color))}</strong></td>`).join("")}
-                <td><strong>${formatNumber(data.totalBottles)}</strong></td>
-                <td><strong>${formatMoney(data.totalCost)}</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="glass-card ink-section">
-        <div class="card-heading"><h3>B. Rekapitulasi Berdasarkan Tipe Tinta</h3></div>
-        <div class="inventory-table-wrap">
-          <table class="inventory-table">
-            <thead>
-              <tr>
-                <th>Tipe</th><th>Printer</th><th>BK</th><th>C</th>
-                <th>M</th><th>Y</th><th>Total Tinta</th><th>Total Biaya</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${summaryRows || '<tr><td colspan="8">Belum ada data.</td></tr>'}
-              <tr class="total">
-                <td><strong>TOTAL</strong></td>
-                <td><strong>${formatNumber(data.countedPrinters)}</strong></td>
-                ${COLORS.map(color => `<td><strong>${formatNumber(totalByColor(color))}</strong></td>`).join("")}
-                <td><strong>${formatNumber(data.totalBottles)}</strong></td>
-                <td><strong>${formatMoney(data.totalCost)}</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section class="glass-card ink-section">
-        <div class="card-heading">
-          <h3>C. Rencana Pembelian Empat Tahap</h3>
-          <p>Jumlah botol dan anggaran dibagi merata menurut tipe dan warna.</p>
-        </div>
-        <div class="ink-stage-list">${stageSections}</div>
-        <div class="dashboard-grid ink-stage-stat-grid">
-          ${stageTotals.map((total, index) => `
-            <article class="stat-card">
-              <div class="stat-icon blue">${icon("shopping-cart")}</div>
-              <div class="stat-info">
-                <span>${STAGE_NAMES[index]}</span>
-                <strong>${formatMoney(total)}</strong>
-                <small>${data.totalCost
-                  ? (total / data.totalCost * 100).toFixed(2).replace(".", ",") + "%"
-                  : "0%"} dari total anggaran</small>
-              </div>
-            </article>
-          `).join("")}
-        </div>
-      </section>
-
-      ${renderUnsupportedHTML(data.unsupported)}
-
-      <section class="glass-card ink-section">
-        <div class="card-heading"><h3>Unduh Hasil Pengajuan</h3></div>
-        <div class="ink-export-actions">
-          <button class="inventory-button inventory-primary" id="inkExportButton" type="button">
-            ${icon("file-spreadsheet")} Excel (.xlsx)
-          </button>
-          <button class="inventory-button" id="inkPdfButton" type="button">
-            ${icon("pdf")} PDF
-          </button>
-        </div>
-      </section>
-    `;
-
-    $("#inkExportButton", root)?.addEventListener("click", exportExcel);
-    $("#inkPdfButton", root)?.addEventListener("click", exportPDF);
   }
 
   function buildPrintDocument(data) {
@@ -686,7 +351,8 @@
       timeStyle: "short"
     }).format(new Date());
 
-   <link rel="stylesheet" href="${escapeHTML(printCss)}">
+    // Gunakan stylesheet aplikasi yang sudah tersedia.
+    const printCss = new URL("css/components.css", window.location.href).href;
 
     return `
       <!DOCTYPE html>
@@ -769,8 +435,7 @@
     `;
   }
 
-
-async function exportPDF(data, onProgress) {
+  async function exportPDF(data, onProgress) {
   if (!data) {
     throw new Error("Data kebutuhan tinta belum tersedia.");
   }
@@ -782,11 +447,9 @@ async function exportPDF(data, onProgress) {
   }
 
   const documentHTML = buildPrintDocument(data);
-
   const iframe = document.createElement("iframe");
 
   iframe.setAttribute("aria-hidden", "true");
-
   iframe.style.position = "fixed";
   iframe.style.left = "-10000px";
   iframe.style.top = "0";
@@ -827,28 +490,24 @@ async function exportPDF(data, onProgress) {
     await window.html2pdf()
       .set({
         margin: [12, 12, 12, 12],
-
         filename,
-
         image: {
-          type: "jpeg",
-          quality: 0.98
+          // PNG menghindari kegagalan pengenalan tipe JPEG pada jsPDF tertentu.
+          type: "png"
         },
-
         html2canvas: {
           scale: 2,
           useCORS: true,
           backgroundColor: "#ffffff",
           logging: false,
-          windowWidth: 850
+          windowWidth: 850,
+          imageTimeout: 15000
         },
-
         jsPDF: {
           unit: "mm",
           format: "a4",
           orientation: "portrait"
         },
-
         pagebreak: {
           mode: ["css", "legacy"]
         }
@@ -857,60 +516,16 @@ async function exportPDF(data, onProgress) {
       .save();
 
     onProgress?.("File PDF berhasil dibuat.");
-
     return true;
 
   } catch (error) {
     console.error("Export PDF gagal:", error);
-
-    throw new Error(
-      error?.message || "Gagal membuat file PDF."
-    );
+    throw new Error(error?.message || "Gagal membuat file PDF.");
 
   } finally {
     iframe.remove();
   }
 }
-
-  async function refresh() {
-    if (!isAdmin()) {
-      renderAccessDenied();
-      return;
-    }
-    if (state.loading) return;
-
-    state.loading = true;
-    const button = $("#inkRefreshButton");
-    const results = $("#inkResults");
-    if (button) button.disabled = true;
-
-    if (results && !state.data) {
-      results.innerHTML = '<div class="maintenance-loading">Mengambil data printer...</div>';
-    }
-
-    try {
-      const data = await loadData();
-      const updated = $("#inkLastUpdated");
-      if (updated) updated.textContent = "Data diperbarui: " + formatDate(state.lastUpdated);
-      renderResults(data);
-    } catch (error) {
-      console.error("Pengajuan Tinta:", error);
-      if (results) {
-        results.innerHTML = `
-          <div class="maintenance-load-error">
-            <strong>Gagal memuat data printer.</strong>
-            <span>${escapeHTML(error.message || error)}</span>
-            <button class="inventory-button" id="inkRetryButton" type="button">Coba Lagi</button>
-          </div>
-        `;
-        $("#inkRetryButton", results)?.addEventListener("click", refresh);
-      }
-    } finally {
-      state.loading = false;
-      const currentButton = $("#inkRefreshButton");
-      if (currentButton) currentButton.disabled = false;
-    }
-  }
 
   function styleExcelHeader(row) {
     row.height = 30;
@@ -978,10 +593,11 @@ async function exportPDF(data, onProgress) {
 
   async function exportExcel(data, onProgress) {
     if (!window.ExcelJS) {
-         throw new Error(
-         "ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi."
-        );
+      throw new Error(
+        "ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi."
+      );
     }
+
     try {
       const workbook = new window.ExcelJS.Workbook();
       workbook.creator = "GoJak TechOps";
@@ -1021,7 +637,7 @@ async function exportPDF(data, onProgress) {
 
       const detailTotals = ["TOTAL", "", data.countedPrinters];
       COLORS.forEach(color => {
-        const qty = data.rows.reduce((sum, row) => sum + row.quantities[color], 0);
+                const qty = data.rows.reduce((sum, row) => sum + row.quantities[color], 0);
         const subtotal = data.rows.reduce(
           (sum, row) => sum + row.quantities[color] * PRICES[row.type][color], 0
         );
@@ -1048,7 +664,7 @@ async function exportPDF(data, onProgress) {
       styleExcelBody(detail);
 
       // SHEET 2 — REKAPITULASI
-       onProgress?.("Membuat sheet 2 dari 3: Rekapitulasi...");
+      onProgress?.("Membuat sheet 2 dari 3: Rekapitulasi...");
       const recap = workbook.addWorksheet("02 Rekapitulasi");
       const recapHeaders = [
         "Tipe", "Jumlah Printer",
@@ -1104,7 +720,7 @@ async function exportPDF(data, onProgress) {
       styleExcelBody(recap);
 
       // SHEET 3 — RINGKASAN EMPAT TAHAP
-       onProgress?.("Membuat sheet 3 dari 3: Ringkasan Tahap...");
+      onProgress?.("Membuat sheet 3 dari 3: Ringkasan Tahap...");
       const stageSheet = workbook.addWorksheet("03 Ringkasan Tahap");
       const stageHeaders = [
         "Tahap", "Tipe Tinta", "BK", "C", "M", "Y", "Total Tinta", "Total Biaya"
@@ -1160,6 +776,7 @@ async function exportPDF(data, onProgress) {
         stageSheet.getColumn(col).numFmt = "#,##0";
       });
       styleExcelBody(stageSheet);
+
       onProgress?.("Menggabungkan seluruh sheet dan membuat file Excel...");
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
@@ -1173,60 +790,45 @@ async function exportPDF(data, onProgress) {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+
       onProgress?.("File Excel berhasil dibuat.");
-      } catch (error) {
-        console.error("Export Excel gagal:", error);
-        throw error;
-      } 
+
+    } catch (error) {
+      console.error("Export Excel gagal:", error);
+      throw error;
+    }
   }
 
-   
-
-// =======================================================
-// PUBLIC EXPORT ENGINE
-// =======================================================
-
-
-async function run(format, options = {}) {
-  if (!isAdmin()) {
-    throw new Error(
-      "Ekspor kebutuhan tinta hanya dapat digunakan Admin."
-    );
-  }
-
-  if (state.loading) {
-    throw new Error("Proses ekspor sedang berjalan.");
-  }
-
-  state.loading = true;
-
-  try {
-    const data = await loadData(options.onProgress);
-
-    if (format === "pdf") {
-      await exportPDF(data, options.onProgress);
-
-      return true;
+  // Dipanggil oleh tombol PDF dan Excel yang sudah tersedia di halaman Inventory.
+  async function run(format, options = {}) {
+    if (!isAdmin()) {
+      throw new Error("Ekspor kebutuhan tinta hanya dapat digunakan Admin.");
     }
 
-    if (format === "excel") {
-      await exportExcel(
-        data,
-        options.onProgress
-      );
-
-      return true;
+    if (state.loading) {
+      throw new Error("Proses ekspor sedang berjalan.");
     }
 
-    throw new Error("Format ekspor tidak dikenal.");
+    state.loading = true;
 
-  } finally {
-    state.loading = false;
+    try {
+      const data = await loadData(options.onProgress);
+
+      if (format === "pdf") {
+        await exportPDF(data, options.onProgress);
+        return true;
+      }
+
+      if (format === "excel") {
+        await exportExcel(data, options.onProgress);
+        return true;
+      }
+
+      throw new Error("Format ekspor tidak dikenal.");
+    } finally {
+      state.loading = false;
+    }
   }
-}
 
-
-window.TechOpsInkExport = {
-  run
-};
+  window.TechOpsInkExport = { run };
 })();
