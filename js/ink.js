@@ -515,7 +515,8 @@ const pdfWorker = window.html2pdf()
   .from(printBody);
 
 console.log("[PDF] Tahap canvas");
-await pdfWorker.toCanvas();
+const canvas = await html2canvas(printBody);
+console.log("Canvas berhasil:", canvas.width, canvas.height);
 
 console.log("[PDF] Tahap image");
 await pdfWorker.toImg();
