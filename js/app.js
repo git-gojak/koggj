@@ -22,10 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
     },
-    "ink-request": {
-      title: "Pengajuan Tinta",
-      subtitle: "Perencanaan kebutuhan dan pembelian tinta"
-    },
     connectivity: {
       title: "Evaluasi Perangkat",
       subtitle: "Analisis kelayakan komputer dan printer"
@@ -36,7 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  const ADMIN_ONLY_PAGES = new Set(["qr-generator", "ink-request"]);
+  const ADMIN_ONLY_PAGES = new Set(["qr-generator"]);
   const navButtons = document.querySelectorAll("[data-page]");
   const sections = document.querySelectorAll(".page-section");
 
@@ -117,10 +113,6 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!pageTitles[page]) return;
 
     if (page === "qr-generator" && !requireAdmin("QR Generator hanya dapat digunakan Admin.")) {
-      return;
-    }
-
-    if (page === "ink-request" && !requireAdmin("Pengajuan Tinta hanya dapat digunakan Admin.")) {
       return;
     }
 
