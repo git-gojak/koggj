@@ -409,6 +409,18 @@
           Memuat data...
         </div>
 
+
+        <div class="inventory-heading">
+          <button
+            type="button"
+            class="inventory-button"
+            data-evaluate-type="${type}">
+            ${inventoryIcon("evaluasi")}
+            Evaluasi
+          </button>
+        </div>
+
+
         <div class="inventory-table-wrap">
           <table class="inventory-table">
 
