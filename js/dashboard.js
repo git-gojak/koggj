@@ -693,7 +693,32 @@ const pagination = allRows.length
   const name =
     row.nama_aset ||
     (type === "printer" ? "Printer" : "Komputer");
+  
+ 
+  const activity =
+    row.jenis_kegiatan ||
+    row.kegiatan ||
+    "Maintenance";
 
+  return `
+    <div class="dashboard-activity-item">
+      <div class="dashboard-activity-info">
+        <strong>
+          ${iconSvg(type === "printer" ? "printer" : "computer")}
+          ${esc(name)}
+        </strong>
+
+        <small>
+          ${esc(activity)} ·
+          ${esc(row.kondisi || "Kondisi belum diisi")} ·
+          ${esc(fmtDateTime(date))}
+        </small>
+      </div>
+    </div>
+  `;
+
+          
+          /*
   const device = findInventoryDevice(row, map);
 
   const brand =
@@ -736,6 +761,7 @@ const pagination = allRows.length
       </div>
     </div>
   `;
+  */
 }).join("")}
       </div>
 
