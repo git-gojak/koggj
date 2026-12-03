@@ -769,47 +769,107 @@
     `;
   }
 
-async function exportPDF(data, printWindow, onProgress) {
+
+async function exportPDF(data, onProgress) {
   if (!data) {
     throw new Error("Data kebutuhan tinta belum tersedia.");
   }
 
-  if (!printWindow || printWindow.closed) {
-    throw new Error("Jendela cetak PDF tidak tersedia.");
+  if (typeof window.html2pdf !== "function") {
+    throw new Error(
+      "Library PDF belum tersedia. Periksa koneksi internet dan muat ulang aplikasi."
+    );
   }
-
-  onProgress?.("Menyusun dokumen PDF A4 Portrait...");
 
   const documentHTML = buildPrintDocument(data);
 
-  onProgress?.("Membuka dokumen untuk dicetak...");
+  const iframe = document.createElement("iframe");
 
-  await new Promise((resolve, reject) => {
-    try {
-      printWindow.addEventListener(
-        "load",
-        () => {
-          try {
-            printWindow.focus();
-            printWindow.print();
-            resolve();
-          } catch (error) {
-            reject(error);
-          }
-        },
-        { once: true }
-      );
+  iframe.setAttribute("aria-hidden", "true");
 
-      printWindow.document.open();
-      printWindow.document.write(documentHTML);
-      printWindow.document.close();
+  iframe.style.position = "fixed";
+  iframe.style.left = "-10000px";
+  iframe.style.top = "0";
+  iframe.style.width = "850px";
+  iframe.style.height = "1200px";
+  iframe.style.border = "0";
 
-    } catch (error) {
-      reject(error);
-    }
+  const loadPromise = new Promise((resolve, reject) => {
+    iframe.addEventListener("load", resolve, { once: true });
+    iframe.addEventListener(
+      "error",
+      () => reject(new Error("Dokumen PDF gagal disiapkan.")),
+      { once: true }
+    );
   });
 
-  onProgress?.("Dokumen PDF siap dicetak.");
+  try {
+    document.body.appendChild(iframe);
+    iframe.srcdoc = documentHTML;
+
+    await loadPromise;
+
+    const printBody = iframe.contentDocument?.body;
+
+    if (!printBody) {
+      throw new Error("Isi dokumen PDF tidak ditemukan.");
+    }
+
+    const now = new Date();
+    const datePart = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0")
+    ].join("-");
+
+    const filename = `Pengajuan_Tinta_${datePart}.pdf`;
+
+    await window.html2pdf()
+      .set({
+        margin: [12, 12, 12, 12],
+
+        filename,
+
+        image: {
+          type: "jpeg",
+          quality: 0.98
+        },
+
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: 850
+        },
+
+        jsPDF: {
+          unit: "mm",
+          format: "a4",
+          orientation: "portrait"
+        },
+
+        pagebreak: {
+          mode: ["css", "legacy"]
+        }
+      })
+      .from(printBody)
+      .save();
+
+    onProgress?.("File PDF berhasil dibuat.");
+
+    return true;
+
+  } catch (error) {
+    console.error("Export PDF gagal:", error);
+
+    throw new Error(
+      error?.message || "Gagal membuat file PDF."
+    );
+
+  } finally {
+    iframe.remove();
+  }
 }
 
   async function refresh() {
@@ -1126,9 +1186,12 @@ async function exportPDF(data, printWindow, onProgress) {
 // PUBLIC EXPORT ENGINE
 // =======================================================
 
+
 async function run(format, options = {}) {
   if (!isAdmin()) {
-    throw new Error("Ekspor kebutuhan tinta hanya dapat digunakan Admin.");
+    throw new Error(
+      "Ekspor kebutuhan tinta hanya dapat digunakan Admin."
+    );
   }
 
   if (state.loading) {
@@ -1141,11 +1204,7 @@ async function run(format, options = {}) {
     const data = await loadData(options.onProgress);
 
     if (format === "pdf") {
-      await exportPDF(
-        data,
-        options.printWindow,
-        options.onProgress
-      );
+      await exportPDF(data, options.onProgress);
 
       return true;
     }
@@ -1165,6 +1224,7 @@ async function run(format, options = {}) {
     state.loading = false;
   }
 }
+
 
 window.TechOpsInkExport = {
   run
