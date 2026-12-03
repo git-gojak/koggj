@@ -650,26 +650,46 @@ async function exportPDF(data, onProgress) {
         
 onclone: (clonedDocument) => {
   const style = clonedDocument.createElement("style");
-  style.textContent = printCSS;
+
+  style.textContent = `
+    html,
+    body {
+      background-color: #ffffff !important;
+      background-image: none !important;
+    }
+
+    body,
+    body * {
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+  `;
+
   clonedDocument.head.appendChild(style);
 
-  const clonedBody = clonedDocument.querySelector(
-    ".ink-print-document"
+  clonedDocument.documentElement.style.setProperty(
+    "background",
+    "#ffffff",
+    "important"
   );
 
-  if (clonedBody) {
-    clonedBody.style.setProperty(
-      "background",
-      "#ffffff",
-      "important"
-    );
+  clonedDocument.documentElement.style.setProperty(
+    "background-image",
+    "none",
+    "important"
+  );
 
-    clonedBody.style.setProperty(
-      "color",
-      "#172033",
-      "important"
-    );
-  }
+  clonedDocument.body.style.setProperty(
+    "background",
+    "#ffffff",
+    "important"
+  );
+
+  clonedDocument.body.style.setProperty(
+    "background-image",
+    "none",
+    "important"
+  );
 } // penutup fungsi onclone
 }, // penutup objek html2canvas
 
