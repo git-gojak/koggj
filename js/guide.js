@@ -36,7 +36,7 @@
 
   function guideItem(number, title, iconName, content) {
     return `
-      <details class="maintenance-form-section">
+      <details>
 
         <summary class="maintenance-form-section-title">
           <span>${icon(iconName)}</span>
