@@ -435,7 +435,7 @@
   }
 
    //pdf
-   
+  
 async function exportPDF(data, onProgress) {
   if (!data) {
     throw new Error("Data kebutuhan tinta belum tersedia.");
@@ -488,13 +488,157 @@ async function exportPDF(data, onProgress) {
 
     const filename = `Pengajuan_Tinta_${datePart}.pdf`;
 
+    const printCSS = `
+      html,
+      body.ink-print-document {
+        width: 100%;
+        min-height: 100%;
+        margin: 0;
+        padding: 0;
+        background: #ffffff !important;
+        color: #172033 !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+        font-size: 11px !important;
+        line-height: 1.45 !important;
+        color-scheme: light !important;
+      }
+
+      .ink-print-document,
+      .ink-print-document * {
+        box-sizing: border-box !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        text-shadow: none !important;
+      }
+
+      .ink-print-document {
+        padding: 12px !important;
+      }
+
+      .ink-print-document h1 {
+        margin: 0 0 6px !important;
+        color: #172033 !important;
+        font-size: 22px !important;
+        font-weight: 700 !important;
+      }
+
+      .ink-print-document h2 {
+        margin: 20px 0 10px !important;
+        color: #172033 !important;
+        font-size: 15px !important;
+        font-weight: 700 !important;
+      }
+
+      .ink-print-document h3 {
+        margin: 14px 0 8px !important;
+        color: #172033 !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+      }
+
+      .ink-print-document p {
+        margin: 4px 0 10px !important;
+        color: #475569 !important;
+      }
+
+      .ink-print-document .print-summary {
+        display: grid !important;
+        grid-template-columns: repeat(4, 1fr) !important;
+        gap: 8px !important;
+        margin: 16px 0 !important;
+      }
+
+      .ink-print-document .print-summary > div {
+        padding: 10px !important;
+        border: 1px solid #d8dee8 !important;
+        border-radius: 5px !important;
+        background: #f5f7fa !important;
+      }
+
+      .ink-print-document .print-summary span {
+        display: block !important;
+        margin-bottom: 4px !important;
+        color: #475569 !important;
+      }
+
+      .ink-print-document .print-summary strong {
+        display: block !important;
+        color: #172033 !important;
+        font-size: 15px !important;
+      }
+
+      .ink-print-document table {
+        width: 100% !important;
+        margin: 8px 0 16px !important;
+        border-collapse: collapse !important;
+        border-spacing: 0 !important;
+        background: #ffffff !important;
+        color: #172033 !important;
+        font-size: 9px !important;
+      }
+
+      .ink-print-document th,
+      .ink-print-document td {
+        padding: 6px 5px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #172033 !important;
+        text-align: center !important;
+        vertical-align: middle !important;
+      }
+
+      .ink-print-document th {
+        background: #e8eef6 !important;
+        color: #172033 !important;
+        font-weight: 700 !important;
+      }
+
+      .ink-print-document td.text-left {
+        text-align: left !important;
+      }
+
+      .ink-print-document td.text-right {
+        text-align: right !important;
+      }
+
+      .ink-print-document tr.total td {
+        background: #eef2f7 !important;
+        color: #172033 !important;
+        font-weight: 700 !important;
+      }
+
+      .ink-print-document .print-section,
+      .ink-print-document .print-stage {
+        margin-bottom: 18px !important;
+        background: #ffffff !important;
+        color: #172033 !important;
+      }
+
+      .ink-print-document .print-page-break {
+        break-before: page !important;
+        page-break-before: always !important;
+      }
+
+      .ink-print-document .print-subheading {
+        margin-top: 18px !important;
+      }
+
+      @media print {
+        html,
+        body.ink-print-document {
+          background: #ffffff !important;
+          color: #172033 !important;
+        }
+      }
+    `;
+
     const pdfWorker = window.html2pdf()
       .set({
-        margin: [12, 12, 12, 12],
+        margin: [10, 10, 10, 10],
         filename,
         image: {
           type: "jpeg",
-          quality: 0.95
+          quality: 0.98
         },
         html2canvas: {
           scale: 2,
@@ -504,25 +648,26 @@ async function exportPDF(data, onProgress) {
           windowWidth: 850,
           imageTimeout: 15000,
           onclone: (clonedDocument) => {
-            clonedDocument.querySelectorAll("*").forEach(element => {
-              element.style.setProperty(
-                "background-image",
-                "none",
-                "important"
-              );
+            const style = clonedDocument.createElement("style");
+            style.textContent = printCSS;
+            clonedDocument.head.appendChild(style);
 
-              element.style.setProperty(
-                "list-style-image",
-                "none",
-                "important"
-              );
+            const clonedBody = clonedDocument.querySelector(
+              ".ink-print-document"
+            );
 
-              element.style.setProperty(
-                "border-image-source",
-                "none",
+            if (clonedBody) {
+              clonedBody.style.setProperty(
+                "background",
+                "#ffffff",
                 "important"
               );
-            });
+              clonedBody.style.setProperty(
+                "color",
+                "#172033",
+                "important"
+              );
+            }
           }
         },
         jsPDF: {
@@ -553,7 +698,6 @@ async function exportPDF(data, onProgress) {
     iframe.remove();
   }
 }
-
    //excel
   function styleExcelHeader(row) {
     row.height = 30;
