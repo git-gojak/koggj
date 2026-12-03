@@ -327,27 +327,26 @@
 
         <div class="dashboard-lower-grid">
 
-          ${guideItem(11, "Pengajuan Tinta", "droplet", `
-            <p>
-              Pengajuan Tinta digunakan untuk menghitung kebutuhan
-              tinta printer dan menyusun rencana pembelian.
-            </p>
-
-            <ol>
-              <li>Login sebagai Admin.</li>
-              <li>Buka menu Pengajuan Tinta.</li>
-              <li>Periksa daftar printer dan tipe tinta.</li>
-              <li>Periksa rincian kebutuhan berdasarkan unit.</li>
-              <li>Periksa rekapitulasi kebutuhan berdasarkan tipe tinta.</li>
-              <li>Periksa pembagian kebutuhan ke dalam empat tahap pembelian.</li>
-              <li>Unduh hasil pengajuan jika diperlukan.</li>
-            </ol>
-
-            <p>
-              Printer berstatus Arsip tidak dihitung dalam
-              perencanaan kebutuhan tinta.
-            </p>
-          `)}
+        ${guideItem(11, "Ekspor Kebutuhan Tinta", "droplet", `
+        <p>
+          Fitur ini digunakan untuk menghitung kebutuhan tinta
+          printer dan menyusun rencana pembelian.
+        </p>
+      
+        <ol>
+          <li>Login sebagai Admin.</li>
+          <li>Buka menu Printer.</li>
+          <li>Tekan tombol PDF atau Excel.</li>
+          <li>Tunggu dialog proses menyelesaikan perhitungan.</li>
+          <li>Periksa hasil dokumen atau unduhan.</li>
+        </ol>
+      
+        <p>
+          File Excel berisi tiga sheet, sedangkan PDF menggunakan
+          format A4 Portrait. Printer berstatus Arsip tidak
+          dihitung dalam perencanaan kebutuhan tinta.
+        </p>
+      `)}
 
           ${guideItem(12, "QR Generator", "qr-generator", `
             <p>
