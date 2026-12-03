@@ -927,6 +927,89 @@
         item.evaluation.status === state.category
       )
       .sort((a, b) => {
+        // Printer tetap menggunakan urutan lama.
+        if (state.type !== "computers") {
+          const unit = String(
+            a.row.unit || ""
+          ).localeCompare(
+            String(b.row.unit || ""),
+            "id",
+            { sensitivity: "base" }
+          );
+
+          if (unit) return unit;
+
+          return String(a.row.serial || "").localeCompare(
+            String(b.row.serial || ""),
+            "id",
+            {
+              numeric: true,
+              sensitivity: "base"
+            }
+          );
+        }
+
+        const rules = standard().computer;
+
+        function getSpecOrder(row) {
+          const cpu = row[rules.cpu.field] || "";
+          const cpuClass = getCpuClass(cpu) || 0;
+          const generation = getIntelGeneration(cpu) || 0;
+
+          const core = Number(row[rules.core.field]) || 0;
+          const thread = Number(row[rules.thread.field]) || 0;
+
+          const ram = getRam(row[rules.ram.field]);
+
+          const ramTypeOrder = {
+            DDR3: 1,
+            DDR4: 2,
+            DDR5: 3
+          };
+
+          const ramType = ramTypeOrder[ram.type] || 0;
+          const ramCapacity = ram.capacity || 0;
+
+          const storage = String(
+            row[rules.storage.field] || ""
+          ).toLowerCase();
+
+          let storageOrder = 0;
+
+          if (storage.includes("hdd")) {
+            storageOrder = 1;
+          } else if (storage.includes("ssd")) {
+            storageOrder = 2;
+          } else if (storage.includes("nvme")) {
+            storageOrder = 3;
+          }
+
+          return [
+            cpuClass,
+            generation,
+            core,
+            thread,
+            ramType,
+            ramCapacity,
+            storageOrder
+          ];
+        }
+
+        const left = getSpecOrder(a.row);
+        const right = getSpecOrder(b.row);
+
+        // Layak: tertinggi lebih dahulu.
+        // Kategori lainnya: terendah lebih dahulu.
+        const direction =
+          state.category === "suitable" ? -1 : 1;
+
+        for (let i = 0; i < left.length; i++) {
+          if (left[i] !== right[i]) {
+            return (left[i] - right[i]) * direction;
+          }
+        }
+
+        // Jika spesifikasi sama, urutkan berdasarkan Unit.
         const unit = String(
           a.row.unit || ""
         ).localeCompare(
@@ -937,16 +1020,9 @@
 
         if (unit) return unit;
 
-        const left = state.type === "computers"
-          ? a.row.komputer || ""
-          : a.row.serial || "";
-
-        const right = state.type === "computers"
-          ? b.row.komputer || ""
-          : b.row.serial || "";
-
-        return String(left).localeCompare(
-          String(right),
+        // Jika Unit sama, urutkan berdasarkan nama komputer.
+        return String(a.row.komputer || "").localeCompare(
+          String(b.row.komputer || ""),
           "id",
           {
             numeric: true,
