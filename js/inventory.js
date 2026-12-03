@@ -828,136 +828,6 @@
     $(".inventory-modal-overlay")?.remove();
   }
   // =======================================================
-// EKSPOR KEBUTUHAN TINTA
-// =======================================================
-
-
-async function startInkExport(format) {
-  if (!isAdmin() || exportBusy) return;
-
-  exportBusy = true;
-
-  // =====================================================
-  // PDF — LANGSUNG UNDUH TANPA DIALOG
-  // =====================================================
-
-  if (format === "pdf") {
-    try {
-      const engine = window.TechOpsInkExport;
-
-      if (!engine || typeof engine.run !== "function") {
-        throw new Error("Mesin ekspor tinta belum tersedia.");
-      }
-
-      await engine.run("pdf");
-
-    } catch (error) {
-      console.error("Ekspor PDF gagal:", error);
-
-      alert(
-        error?.message ||
-        "Gagal membuat file PDF."
-      );
-
-    } finally {
-      exportBusy = false;
-    }
-
-    return;
-  }
-
-  // =====================================================
-  // EXCEL — ALUR LAMA TETAP DIPERTAHANKAN
-  // =====================================================
-
-  const overlay = openModal(
-    "Ekspor Excel Kebutuhan Tinta",
-    `
-      <p id="inkExportStatus">
-        Proses sedang dimulai...
-      </p>
-
-      <div
-        class="inventory-detail-grid"
-        id="inkExportLog">
-      </div>
-
-      <div class="inventory-form-footer">
-        <button
-          type="button"
-          class="inventory-button"
-          data-export-close
-          disabled>
-          Tunggu...
-        </button>
-      </div>
-    `
-  );
-
-  const status = overlay.querySelector("#inkExportStatus");
-  const log = overlay.querySelector("#inkExportLog");
-  const closeButton = overlay.querySelector("[data-export-close]");
-
-  let step = 0;
-
-  function addLog(message) {
-    step++;
-
-    const item = document.createElement("div");
-    item.className = "inventory-detail-item";
-
-    const label = document.createElement("small");
-    label.textContent = `Langkah ${step}`;
-
-    const value = document.createElement("strong");
-    value.textContent = message;
-
-    item.append(label, value);
-    log.appendChild(item);
-
-    status.textContent = message;
-  }
-
-  closeButton.addEventListener("click", closeModal);
-
-  try {
-    const engine = window.TechOpsInkExport;
-
-    if (!engine || typeof engine.run !== "function") {
-      throw new Error("Mesin ekspor tinta belum tersedia.");
-    }
-
-    await engine.run("excel", {
-      onProgress: addLog
-    });
-
-    status.textContent =
-      "File Excel berhasil dibuat dan unduhan dimulai.";
-
-    addLog("Proses Excel selesai.");
-
-    closeButton.disabled = false;
-    closeButton.textContent = "Tutup";
-
-  } catch (error) {
-    console.error("Ekspor Excel gagal:", error);
-
-    status.textContent = "Proses ekspor gagal.";
-
-    addLog(
-      error?.message ||
-      "Terjadi kesalahan yang tidak diketahui."
-    );
-
-    closeButton.disabled = false;
-    closeButton.textContent = "Tutup";
-
-  } finally {
-    exportBusy = false;
-  }
-}
-
-  // =======================================================
   // ICON
   // =======================================================
   function inventoryIcon(key) {
@@ -1276,15 +1146,10 @@ async function startInkExport(format) {
     const button = event.target.closest("button");
 
     if (!button) return;
-    const inkExport = button.dataset.inkExport;
-
-    if (inkExport) {
-      if (isAdmin()) {
-        startInkExport(inkExport);
-      }
-    
-      return;
-    }
+if (button.dataset.inkExport === "pdf") {
+  startInkExport();
+  return;
+}
 
     const type =
       button.dataset.add ||
