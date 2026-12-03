@@ -198,20 +198,25 @@
       ? Number(match[1])
       : null;
   }
-  function getIntelGeneration(value) {
+    function getIntelGeneration(value) {
     const text = String(value ?? "").toUpperCase();
 
     const match = text.match(
-      /\bI[3579][-\s]?(\d{4,5})\b/
+      /\bI[3579][-\s]?(\d{4,5})(?:G\d)?\b/
     );
 
     if (!match) return null;
 
     const model = match[1];
 
-    return model.length === 5
-      ? Number(model.slice(0, 2))
-      : Number(model.charAt(0));
+    if (
+      model.length === 5 ||
+      Number(model.slice(0, 2)) >= 10
+    ) {
+      return Number(model.slice(0, 2));
+    }
+
+    return Number(model.charAt(0));
   }
   function getRam(value) {
     const text = String(value ?? "").toUpperCase();
