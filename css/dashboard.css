@@ -233,6 +233,52 @@
   flex-direction: column;
 }
 
+/*kode baru*/
+.dashboard-activity-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dashboard-activity-item:last-child,
+.dashboard-schedule-item:last-child {
+  border-bottom: 0;
+}
+
+.dashboard-activity-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  gap: 5px;
+}
+
+.dashboard-activity-info strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-main);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-activity-info strong svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+}
+
+.dashboard-activity-info small {
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+/*
 .dashboard-activity-item {
   display: flex;
   align-items: flex-start;
@@ -288,7 +334,7 @@
   color: var(--text-muted);
   font-size: 11px;
   line-height: 1.5;
-}
+}*/
 
 /* Jadwal maintenance */
 
