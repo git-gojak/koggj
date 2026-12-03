@@ -1125,6 +1125,27 @@
     }
   }
 
+  async function startInkExport() {
+    if (!isAdmin()) {
+      alert("Fitur ini hanya dapat digunakan Admin.");
+      return;
+    }
+
+    const engine = window.TechOpsInkExport;
+
+    if (!engine || typeof engine.run !== "function") {
+      alert("Mesin ekspor PDF belum tersedia. Muat ulang aplikasi.");
+      return;
+    }
+
+    try {
+      await engine.run();
+    } catch (error) {
+      console.error("Pengajuan Tinta PDF gagal:", error);
+      alert(error.message || "Gagal memproses Pengajuan Tinta.");
+    }
+  }
+
   // =======================================================
   // EVENT KLIK
   // =======================================================
