@@ -686,7 +686,7 @@
       timeStyle: "short"
     }).format(new Date());
 
-    const printCss = new URL("css/components.css", window.location.href).href;
+   <link rel="stylesheet" href="${escapeHTML(printCss)}">
 
     return `
       <!DOCTYPE html>
