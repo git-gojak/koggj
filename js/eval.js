@@ -302,7 +302,7 @@
 
     parameters.forEach(item => {
       totals[item.status] +=
-        Number(weights[item.key] || 1);
+        Number(weights[item.key] ?? 1);
     });
 
     const max = Math.max(
@@ -526,12 +526,15 @@
     const special = cfg.specialRule;
 
     const specialMatched =
-      special.enabled &&
-      age !== null &&
-      age >= special.minAge &&
-      cpuClass === special.cpuClass &&
-      Number(row.core) <= special.maxCore &&
-      ram.type === special.ramType;
+  special.enabled &&
+  age !== null &&
+  age >= special.minAge &&
+  cpuClass === special.cpuClass &&
+  row.core !== "" &&
+  row.core != null &&
+  Number.isFinite(Number(row.core)) &&
+  Number(row.core) <= special.maxCore &&
+  ram.type === special.ramType;
 
     const result = weightedResult(
       parameters,
