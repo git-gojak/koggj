@@ -2,20 +2,6 @@
 (function () {
   "use strict";
 
-  const STATUS = {
-    suitable: "Layak",
-    attention: "Perlu Diperhatikan",
-    replacement: "Perlu Diganti"
-  };
-
-  const STATUS_ORDER = [
-    "suitable",
-    "attention",
-    "replacement"
-  ];
-
-  const PAGE_SIZE = 5;
-
   const state = {
     type: "computers",
     category: "attention",
@@ -63,9 +49,7 @@
       : api.getPublic;
 
     if (typeof method !== "function") {
-      throw new Error(
-        "API pembacaan data tidak tersedia."
-      );
+      throw new Error("API pembacaan data tidak tersedia.");
     }
 
     return method.bind(api);
@@ -78,7 +62,9 @@
       type === "computers"
         ? "computers.list"
         : "printers.list",
-      { includeArchived: false }
+      {
+        includeArchived: false
+      }
     );
 
     let maintenance = null;
@@ -88,7 +74,6 @@
         maintenance = normalizeRows(
           await get("maintenance.list")
         );
-
       } catch (error) {
         console.warn(
           "Riwayat Maintenance tidak tersedia untuk evaluasi printer:",
@@ -109,17 +94,16 @@
     };
   }
 
-  // =====================================================
-  // USIA DAN TANGGAL
-  // =====================================================
+  // -----------------------------------------------------
+  // PEMBACAAN DAN NORMALISASI DATA MENTAH
+  // -----------------------------------------------------
 
   function ageFromYear(value) {
     const year = Number(
       String(value ?? "").trim()
     );
 
-    const currentYear =
-      new Date().getFullYear();
+    const currentYear = new Date().getFullYear();
 
     return Number.isInteger(year) &&
       year >= 1900 &&
@@ -145,7 +129,6 @@
       year = Number(match[1]);
       month = Number(match[2]);
       day = Number(match[3]);
-
     } else {
       match = text.match(
         /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/
@@ -196,10 +179,6 @@
     return age >= 0 ? age : null;
   }
 
-  // =====================================================
-  // MEMBACA SPESIFIKASI
-  // =====================================================
-
   function getCpuClass(value) {
     const text = String(value ?? "").toUpperCase();
 
@@ -244,301 +223,366 @@
     };
   }
 
-  // =====================================================
-  // HASIL PARAMETER
-  // =====================================================
+  function isValidStatus(status, cfg) {
+    return Boolean(cfg?.status?.labels?.[status]);
+  }
 
-  function param(name, value, status, reason) {
+  function statusLabel(status, cfg) {
+    return cfg.status.labels[status] ||
+      cfg.status.labels[cfg.status.defaultMissing];
+  }
+
+  function makeParam(name, value, status, reason, cfg) {
+    const safeStatus = isValidStatus(status, cfg)
+      ? status
+      : cfg.status.defaultMissing;
+
     return {
       name,
       value: value ?? "Tidak tercatat",
-      status,
-      label: STATUS[status],
+      status: safeStatus,
+      label: statusLabel(safeStatus, cfg),
       reason: reason || ""
     };
   }
 
-  function evaluateAge(age, rules, name) {
-    if (age === null) {
-      return param(
+  // -----------------------------------------------------
+  // MESIN ATURAN UMUM
+  // Membaca band/status dari eval-standard.js
+  // -----------------------------------------------------
+
+  function evaluateBands(
+    value,
+    rules,
+    missingStatus,
+    missingReason,
+    name,
+    displayValue,
+    cfg
+  ) {
+    if (
+      !Number.isFinite(value) ||
+      !Array.isArray(rules) ||
+      !rules.length
+    ) {
+      return makeParam(
         name,
-        "Tidak diketahui",
-        "attention",
-        "Data usia tidak tersedia atau tidak valid."
+        displayValue ?? "Tidak diketahui",
+        missingStatus,
+        missingReason,
+        cfg
       );
     }
 
-    if (age <= rules.suitableMax) {
-      return param(
+    const rule = rules.find(item =>
+      item.max === undefined ||
+      value <= Number(item.max)
+    );
+
+    if (!rule) {
+      return makeParam(
         name,
-        `${age} tahun`,
-        "suitable"
+        displayValue,
+        missingStatus,
+        missingReason,
+        cfg
       );
     }
 
-    if (age <= rules.attentionMax) {
-      return param(
-        name,
-        `${age} tahun`,
-        "attention",
-        `Usia perangkat ${age} tahun melewati batas Layak.`
-      );
-    }
-
-    return param(
+    return makeParam(
       name,
-      `${age} tahun`,
-      "replacement",
-      `Usia perangkat ${age} tahun melewati batas Perlu Diperhatikan.`
+      displayValue,
+      rule.status,
+      rule.reason,
+      cfg
     );
   }
 
-  function weightedResult(parameters, weights) {
-    const totals = {
-      suitable: 0,
-      attention: 0,
-      replacement: 0
-    };
+  function evaluateAge(value, rules, cfg, name) {
+    let age = null;
+
+    if (rules.field === "tahun") {
+      age = ageFromYear(value);
+    } else {
+      age = ageFromDate(value);
+    }
+
+    if (age === null) {
+      return makeParam(
+        name,
+        "Tidak diketahui",
+        rules.missingStatus,
+        rules.missingReason,
+        cfg
+      );
+    }
+
+    return evaluateBands(
+      age,
+      rules.bands,
+      rules.missingStatus,
+      rules.missingReason,
+      name,
+      `${age} ${rules.unit || "tahun"}`,
+      cfg
+    );
+  }
+
+  function weightedResult(parameters, weights, cfg) {
+    const totals = {};
+
+    cfg.status.order.forEach(key => {
+      totals[key] = 0;
+    });
 
     parameters.forEach(item => {
-      totals[item.status] +=
-        Number(weights[item.key] ?? 1);
+      const weight = Number(
+        weights?.[item.key] ?? 1
+      );
+
+      if (
+        Number.isFinite(weight) &&
+        weight > 0 &&
+        Object.prototype.hasOwnProperty.call(
+          totals,
+          item.status
+        )
+      ) {
+        totals[item.status] += weight;
+      }
     });
 
     const max = Math.max(
+      0,
       ...Object.values(totals)
     );
 
-    // Jika seri, pilih kategori yang lebih buruk.
-    const status = STATUS_ORDER
-      .slice()
-      .reverse()
-      .find(key => totals[key] === max);
+    const tied = cfg.status.order.filter(
+      key => totals[key] === max
+    );
+
+    const status = cfg.status.tie === "better"
+      ? tied[0]
+      : tied[tied.length - 1];
 
     return {
-      status,
+      status: status || cfg.status.defaultMissing,
       totals
     };
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // EVALUASI KOMPUTER
-  // =====================================================
+  // -----------------------------------------------------
 
-  function evaluateComputer(row, cfg) {
-    const age = ageFromYear(row.tahun);
-    const cpuClass = getCpuClass(row.cpu);
-    const ram = getRam(row.ram);
-
+  function evaluateComputer(row, rules, cfg) {
     const parameters = [];
+
+    const age = rules.age.field === "tahun"
+      ? ageFromYear(row[rules.age.field])
+      : ageFromDate(row[rules.age.field]);
 
     parameters.push({
       key: "age",
       ...evaluateAge(
-        age,
-        cfg.age,
+        row[rules.age.field],
+        rules.age,
+        cfg,
         "Usia perangkat"
       )
     });
 
-    let cpuStatus = "attention";
-    let cpuReason =
-      "Kelas prosesor belum dapat dikenali.";
+    const cpuClass = getCpuClass(
+      row[rules.cpu.field]
+    );
 
-    if (cpuClass !== null) {
-      cpuStatus =
-        cpuClass === cfg.cpu.entryClass
-          ? "attention"
-          : cpuClass >= cfg.cpu.suitableMinClass
-            ? "suitable"
-            : "attention";
+    const cpuStatus = cpuClass === null
+      ? rules.cpu.unknownStatus
+      : (
+          rules.cpu.classMap[String(cpuClass)] ||
+          rules.cpu.unknownStatus
+        );
 
-      cpuReason =
-        cpuStatus === "attention"
-          ? `Kelas prosesor ${row.cpu || "tidak diketahui"} perlu diperhatikan.`
-          : "Kelas prosesor memenuhi standar Layak.";
-
-    } else if (row.cpu) {
-      cpuReason =
-        `Data prosesor "${row.cpu}" belum dapat dikenali.`;
-
-    } else {
-      cpuReason =
-        "Data prosesor belum tercatat.";
-    }
+    const cpuReason = cpuClass === null
+      ? rules.cpu.unknownReason
+      : (
+          rules.cpu.reasons?.[String(cpuClass)] ||
+          `Kelas prosesor ${row[rules.cpu.field] || "tidak diketahui"} dinilai ${statusLabel(cpuStatus, cfg)}.`
+        );
 
     parameters.push({
       key: "cpu",
-      ...param(
+      ...makeParam(
         "Kelas CPU",
-        row.cpu || "Tidak tercatat",
+        row[rules.cpu.field],
         cpuStatus,
-        cpuReason
+        cpuReason,
+        cfg
       )
     });
 
-    const core = Number(row.core);
+    const coreValue = row[rules.core.field];
 
-    const coreStatus =
-      !Number.isFinite(core) ||
-      row.core === "" ||
-      row.core == null
-        ? "attention"
-        : core <= cfg.core.replaceMax
-          ? "replacement"
-          : core <= cfg.core.attentionMax
-            ? "attention"
-            : "suitable";
+    const coreNumber =
+      coreValue === "" || coreValue == null
+        ? NaN
+        : Number(coreValue);
 
     parameters.push({
       key: "core",
-      ...param(
+      ...evaluateBands(
+        coreNumber,
+        rules.core.bands,
+        rules.core.missingStatus,
+        rules.core.missingReason,
         "Core",
-        row.core,
-        coreStatus,
-        coreStatus === "suitable"
-          ? "Jumlah core memenuhi standar Layak."
-          : coreStatus === "attention"
-            ? "Jumlah core perlu diperhatikan atau datanya belum tersedia."
-            : "Jumlah core berada pada batas Perlu Diganti."
+        coreValue,
+        cfg
       )
     });
 
-    const thread = Number(row.thread);
+    const threadValue = row[rules.thread.field];
 
-    const threadStatus =
-      !Number.isFinite(thread) ||
-      row.thread === "" ||
-      row.thread == null
-        ? "attention"
-        : thread <= cfg.thread.replaceMax
-          ? "replacement"
-          : thread <= cfg.thread.attentionMax
-            ? "attention"
-            : "suitable";
+    const threadNumber =
+      threadValue === "" || threadValue == null
+        ? NaN
+        : Number(threadValue);
 
     parameters.push({
       key: "thread",
-      ...param(
+      ...evaluateBands(
+        threadNumber,
+        rules.thread.bands,
+        rules.thread.missingStatus,
+        rules.thread.missingReason,
         "Thread",
-        row.thread,
-        threadStatus,
-        threadStatus === "suitable"
-          ? "Jumlah thread memenuhi standar Layak."
-          : threadStatus === "attention"
-            ? "Jumlah thread perlu diperhatikan atau datanya belum tersedia."
-            : "Jumlah thread berada pada batas Perlu Diganti."
+        threadValue,
+        cfg
       )
     });
 
-    let ramStatus = "attention";
-    let ramReason =
-      "Jenis atau kapasitas RAM belum dapat dipastikan.";
+    const ramRaw = row[rules.ram.field];
+    const ram = getRam(ramRaw);
+
+    let ramParam;
+
+    const below = rules.ram.belowMinimum;
 
     if (
       ram.capacity !== null &&
-      ram.capacity < cfg.ram.replaceBelowGb
+      below &&
+      ram.capacity < Number(below.maxExclusiveGb)
     ) {
-      ramStatus = "replacement";
-      ramReason =
-        `Kapasitas RAM ${ram.capacity} GB di bawah batas minimum.`;
-
-    } else if (ram.type === "DDR3") {
-      ramStatus = "replacement";
-      ramReason = "RAM menggunakan DDR3.";
+      ramParam = makeParam(
+        "RAM",
+        ramRaw,
+        below.status,
+        below.reason,
+        cfg
+      );
 
     } else if (
-      ram.type === "DDR4" &&
-      ram.capacity !== null
+      !ramRaw ||
+      (ram.type === null && ram.capacity === null)
     ) {
-      ramStatus =
-        ram.capacity <= cfg.ram.ddr4AttentionMaxGb
-          ? "attention"
-          : "suitable";
-
-      ramReason =
-        ramStatus === "attention"
-          ? `RAM DDR4 ${ram.capacity} GB perlu diperhatikan.`
-          : "Kapasitas RAM DDR4 memenuhi standar Layak.";
+      ramParam = makeParam(
+        "RAM",
+        ramRaw,
+        rules.ram.missingStatus,
+        rules.ram.missingReason,
+        cfg
+      );
 
     } else if (
-      ram.type === "DDR5" &&
-      ram.capacity !== null
+      !ram.type ||
+      !rules.ram.types[ram.type]
     ) {
-      ramStatus =
-        ram.capacity <= cfg.ram.ddr5AttentionMaxGb
-          ? "attention"
-          : "suitable";
+      ramParam = makeParam(
+        "RAM",
+        ramRaw,
+        rules.ram.unknownTypeStatus,
+        rules.ram.unknownTypeReason,
+        cfg
+      );
 
-      ramReason =
-        ramStatus === "attention"
-          ? `RAM DDR5 ${ram.capacity} GB perlu diperhatikan.`
-          : "Kapasitas RAM DDR5 memenuhi standar Layak.";
+    } else {
+      const typeRule = rules.ram.types[ram.type];
 
-    } else if (ram.capacity !== null) {
-      ramStatus = cfg.ram.unknownTypeStatus;
-      ramReason =
-        "Jenis DDR belum dapat dikenali.";
+      if (typeRule.status) {
+        ramParam = makeParam(
+          "RAM",
+          ramRaw,
+          typeRule.status,
+          typeRule.reason,
+          cfg
+        );
+      } else {
+        ramParam = evaluateBands(
+          ram.capacity,
+          typeRule.bands,
+          rules.ram.missingStatus,
+          rules.ram.missingReason,
+          "RAM",
+          ramRaw,
+          cfg
+        );
+      }
     }
 
     parameters.push({
       key: "ram",
-      ...param(
-        "RAM",
-        row.ram,
-        ramStatus,
-        ramReason
-      )
+      ...ramParam
     });
 
-    const storageText =
-      String(row.storage || "").toLowerCase();
+    const storageRaw = row[rules.storage.field];
 
-    let storageStatus = cfg.storage.unknown;
-    let storageReason =
-      "Jenis storage belum tercatat atau belum dikenali.";
+    const storageText = String(
+      storageRaw ?? ""
+    ).toLowerCase();
 
-    if (/\bnvme\b/.test(storageText)) {
-      storageStatus = cfg.storage.nvme;
-      storageReason = "Perangkat menggunakan NVMe.";
-
-    } else if (/\bssd\b/.test(storageText)) {
-      storageStatus = cfg.storage.ssd;
-      storageReason = "Perangkat menggunakan SSD.";
-
-    } else if (/\bhdd\b/.test(storageText)) {
-      storageStatus = cfg.storage.hdd;
-      storageReason =
-        "Storage yang tercatat hanya HDD.";
-    }
+    const storageRule = (
+      rules.storage.rules || []
+    ).find(rule =>
+      (rule.matches || []).some(token =>
+        storageText.includes(
+          String(token).toLowerCase()
+        )
+      )
+    );
 
     parameters.push({
       key: "storage",
-      ...param(
+      ...makeParam(
         "Storage",
-        row.storage,
-        storageStatus,
-        storageReason
+        storageRaw,
+        storageRule?.status ||
+          rules.storage.unknownStatus,
+        storageRule?.reason ||
+          rules.storage.unknownReason,
+        cfg
       )
     });
 
     // Aturan khusus platform tidak layak di-upgrade.
-    const special = cfg.specialRule;
+    const special = rules.specialRule;
+    const conditions = special.conditions || {};
 
-    const specialMatched =
-  special.enabled &&
-  age !== null &&
-  age >= special.minAge &&
-  cpuClass === special.cpuClass &&
-  row.core !== "" &&
-  row.core != null &&
-  Number.isFinite(Number(row.core)) &&
-  Number(row.core) <= special.maxCore &&
-  ram.type === special.ramType;
+    const specialMatched = Boolean(
+      special.enabled &&
+      age !== null &&
+      age >= Number(conditions.minAge) &&
+      cpuClass === Number(conditions.cpuClass) &&
+      coreValue !== "" &&
+      coreValue != null &&
+      Number.isFinite(coreNumber) &&
+      coreNumber <= Number(conditions.maxCore) &&
+      ram.type === conditions.ramType
+    );
 
     const result = weightedResult(
       parameters,
-      cfg.weights
+      rules.weights,
+      cfg
     );
 
     return {
@@ -556,13 +600,13 @@
     };
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // EVALUASI PRINTER
-  // =====================================================
+  // -----------------------------------------------------
 
-  function countRepairs(row, maintenance) {
+  function countRepairs(row, maintenance, rules) {
     const serial = String(
-      row.serial ?? ""
+      row[rules.serialField] ?? ""
     ).trim().toUpperCase();
 
     if (
@@ -572,83 +616,73 @@
       return null;
     }
 
+    const assetValues = (
+      rules.assetValues || []
+    ).map(value =>
+      String(value).trim().toLowerCase()
+    );
+
+    const activityValue = String(
+      rules.activityValue || ""
+    ).trim().toLowerCase();
+
     return maintenance.filter(item => {
       const itemSerial = String(
-        item.serial ?? ""
+        item[rules.serialField] ?? ""
       ).trim().toUpperCase();
 
       const asset = String(
-        item.jenis_aset ?? ""
+        item[rules.assetField] ?? ""
       ).trim().toLowerCase();
 
       const activity = String(
-        item.jenis_kegiatan ??
-        item.kegiatan ??
-        ""
+        item[rules.activityField] ?? ""
       ).trim().toLowerCase();
 
-      const isPrinter = [
-        "printer",
-        "printers"
-      ].includes(asset);
-
       return itemSerial === serial &&
-        isPrinter &&
-        activity === "perbaikan";
+        assetValues.includes(asset) &&
+        activity === activityValue;
     }).length;
   }
 
-  function evaluatePrinter(row, maintenance, cfg) {
-    const age = ageFromDate(row.ftp);
-    const repairs = countRepairs(
-      row,
-      maintenance
-    );
-
+  function evaluatePrinter(row, maintenance, rules, cfg) {
     const parameters = [];
 
     parameters.push({
       key: "age",
       ...evaluateAge(
-        age,
-        cfg.age,
+        row[rules.age.field],
+        rules.age,
+        cfg,
         "Usia printer"
       )
     });
 
-    let repairStatus = "attention";
-    let repairReason =
-      "Riwayat perbaikan belum dapat dihitung.";
-
-    if (repairs !== null) {
-      repairStatus =
-        repairs <= cfg.repairs.suitableMax
-          ? "suitable"
-          : repairs <= cfg.repairs.attentionMax
-            ? "attention"
-            : "replacement";
-
-      repairReason =
-        repairs <= cfg.repairs.suitableMax
-          ? `${repairs} kali perbaikan; masih dalam batas Layak.`
-          : `${repairs} kali perbaikan; masuk kategori ${STATUS[repairStatus]}.`;
-    }
+    const repairs = countRepairs(
+      row,
+      maintenance,
+      rules.repairs
+    );
 
     parameters.push({
       key: "repairs",
-      ...param(
+      ...evaluateBands(
+        repairs === null ? NaN : repairs,
+        rules.repairs.bands,
+        rules.repairs.missingStatus,
+        rules.repairs.missingReason,
         "Riwayat perbaikan",
         repairs === null
           ? "Tidak diketahui"
           : `${repairs} kali`,
-        repairStatus,
-        repairReason
+        cfg
       )
     });
 
     const result = weightedResult(
       parameters,
-      cfg.weights
+      rules.weights,
+      cfg
     );
 
     return {
@@ -659,15 +693,16 @@
     };
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // PROSES SEMUA PERANGKAT
-  // =====================================================
+  // -----------------------------------------------------
 
   function evaluateRows(type, rows, maintenance) {
     const cfg = standard();
 
     if (
       !cfg ||
+      !cfg.status ||
       !cfg.computer ||
       !cfg.printer
     ) {
@@ -676,15 +711,20 @@
       );
     }
 
+    const rules = type === "computers"
+      ? cfg.computer
+      : cfg.printer;
+
     return rows.map(row => ({
       row,
 
       evaluation: type === "computers"
-        ? evaluateComputer(row, cfg.computer)
+        ? evaluateComputer(row, rules, cfg)
         : evaluatePrinter(
             row,
             maintenance,
-            cfg.printer
+            rules,
+            cfg
           )
     }));
   }
@@ -707,9 +747,19 @@
         );
   }
 
-  // =====================================================
+  function pageSize() {
+    const value = Number(
+      standard()?.pageSize
+    );
+
+    return Number.isInteger(value) && value > 0
+      ? value
+      : 5;
+  }
+
+  // -----------------------------------------------------
   // MODAL EVALUASI
-  // =====================================================
+  // -----------------------------------------------------
 
   function openModal() {
     closeModal();
@@ -733,7 +783,9 @@
           type="button"
           data-eval-close
           aria-label="Tutup">
+
           ${window.TechOpsIcons.render("circle-x")}
+
         </button>
 
         <h3 id="evalModalTitle">
@@ -771,26 +823,28 @@
     $("#techopsEvalModal")?.remove();
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // KATEGORI DAN JUMLAH PERANGKAT
-  // =====================================================
+  // -----------------------------------------------------
 
   function renderCategories() {
-    const counts = {
-      suitable: 0,
-      attention: 0,
-      replacement: 0
-    };
+    const cfg = standard();
+    const counts = {};
+
+    cfg.status.order.forEach(key => {
+      counts[key] = 0;
+    });
 
     state.rows.forEach(item => {
-      counts[item.evaluation.status]++;
+      counts[item.evaluation.status] =
+        (counts[item.evaluation.status] || 0) + 1;
     });
 
     const target = $("#evalCategorySummary");
 
     if (!target) return;
 
-    target.innerHTML = STATUS_ORDER.map(key => `
+    target.innerHTML = cfg.status.order.map(key => `
       <button
         type="button"
         class="inventory-button ${
@@ -798,10 +852,10 @@
             ? "inventory-primary"
             : ""
         }"
-        data-eval-category="${key}">
+        data-eval-category="${escapeHTML(key)}">
 
-        ${escapeHTML(STATUS[key])}:
-        <strong>${counts[key]}</strong>
+        ${escapeHTML(cfg.status.labels[key])}:
+        <strong>${counts[key] || 0}</strong>
 
       </button>
     `).join("");
@@ -809,14 +863,16 @@
     renderList();
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // DAFTAR HASIL DAN PAGINATION
-  // =====================================================
+  // -----------------------------------------------------
 
   function renderList() {
     const target = $("#evalListArea");
 
     if (!target) return;
+
+    const cfg = standard();
 
     const filtered = state.rows
       .filter(item =>
@@ -833,16 +889,16 @@
 
         if (unit) return unit;
 
-        return String(
-          state.type === "computers"
-            ? a.row.komputer || ""
-            : a.row.serial || ""
-        ).localeCompare(
-          String(
-            state.type === "computers"
-              ? b.row.komputer || ""
-              : b.row.serial || ""
-          ),
+        const left = state.type === "computers"
+          ? a.row.komputer || ""
+          : a.row.serial || "";
+
+        const right = state.type === "computers"
+          ? b.row.komputer || ""
+          : b.row.serial || "";
+
+        return String(left).localeCompare(
+          String(right),
           "id",
           {
             numeric: true,
@@ -851,9 +907,11 @@
         );
       });
 
+    const size = pageSize();
+
     const pages = Math.max(
       1,
-      Math.ceil(filtered.length / PAGE_SIZE)
+      Math.ceil(filtered.length / size)
     );
 
     state.page = Math.min(
@@ -862,42 +920,41 @@
     );
 
     const start =
-      (state.page - 1) * PAGE_SIZE;
+      (state.page - 1) * size;
 
     const pageRows = filtered.slice(
       start,
-      start + PAGE_SIZE
+      start + size
     );
 
     const cards = pageRows.map(item => {
       const row = item.row;
       const resultIndex = state.rows.indexOf(item);
 
-      const identity =
-        state.type === "computers"
-          ? `
-            <strong>
-              ${escapeHTML(row.komputer || "-")}
-            </strong>
-            <small>
-              Pengguna:
-              ${escapeHTML(row.pengguna || "-")}
-            </small>
-          `
-          : `
-            <strong>
-              ${escapeHTML(row.serial || "-")}
-            </strong>
-            <small>
-              ${escapeHTML(
-                [
-                  row.unit,
-                  row.merek,
-                  row.model
-                ].filter(Boolean).join(" · ") || "-"
-              )}
-            </small>
-          `;
+      const identity = state.type === "computers"
+        ? `
+          <strong>
+            ${escapeHTML(row.komputer || "-")}
+          </strong>
+          <small>
+            Pengguna:
+            ${escapeHTML(row.pengguna || "-")}
+          </small>
+        `
+        : `
+          <strong>
+            ${escapeHTML(row.serial || "-")}
+          </strong>
+          <small>
+            ${escapeHTML(
+              [
+                row.unit,
+                row.merek,
+                row.model
+              ].filter(Boolean).join(" · ") || "-"
+            )}
+          </small>
+        `;
 
       return `
         <article class="glass-card">
@@ -907,7 +964,7 @@
           <p>
             <strong>
               ${escapeHTML(
-                STATUS[item.evaluation.status]
+                cfg.status.labels[item.evaluation.status]
               )}
             </strong>
           </p>
@@ -946,7 +1003,9 @@
             class="inventory-button"
             data-eval-prev
             ${state.page <= 1 ? "disabled" : ""}>
+
             ${window.TechOpsIcons.render("back")}
+
           </button>
 
           <button
@@ -954,7 +1013,9 @@
             class="inventory-button"
             data-eval-next
             ${state.page >= pages ? "disabled" : ""}>
+
             ${window.TechOpsIcons.render("next")}
+
           </button>
 
         </div>
@@ -962,15 +1023,16 @@
     `;
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // DETAIL HASIL EVALUASI
-  // =====================================================
+  // -----------------------------------------------------
 
   function showDetail(index) {
     const item = state.rows[Number(index)];
 
     if (!item) return;
 
+    const cfg = standard();
     const result = item.evaluation;
 
     const html = `
@@ -985,7 +1047,7 @@
         <p>
           Hasil akhir:
           <strong>
-            ${escapeHTML(STATUS[result.status])}
+            ${escapeHTML(cfg.status.labels[result.status])}
           </strong>
         </p>
 
@@ -1009,14 +1071,14 @@
             </thead>
 
             <tbody>
-              ${result.parameters.map(p => `
+              ${result.parameters.map(parameter => `
                 <tr>
-                  <td>${escapeHTML(p.name)}</td>
-                  <td>${escapeHTML(p.value)}</td>
-                  <td>${escapeHTML(p.label)}</td>
+                  <td>${escapeHTML(parameter.name)}</td>
+                  <td>${escapeHTML(parameter.value)}</td>
+                  <td>${escapeHTML(parameter.label)}</td>
                   <td>
                     ${escapeHTML(
-                      p.reason || "Memenuhi standar."
+                      parameter.reason || "Memenuhi standar."
                     )}
                   </td>
                 </tr>
@@ -1031,8 +1093,10 @@
           type="button"
           class="inventory-button"
           data-eval-back>
+
           ${window.TechOpsIcons.render("back")}
           Kembali
+
         </button>
 
       </div>
@@ -1045,9 +1109,9 @@
     }
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // MULAI EVALUASI
-  // =====================================================
+  // -----------------------------------------------------
 
   async function start(type) {
     if (state.busy) return;
@@ -1100,9 +1164,9 @@
     }
   }
 
-  // =====================================================
+  // -----------------------------------------------------
   // EVENT KLIK
-  // =====================================================
+  // -----------------------------------------------------
 
   document.addEventListener("click", event => {
     const button = event.target.closest("button");
@@ -1152,7 +1216,7 @@
     }
   });
 
-  // Akses untuk pemeriksaan dan pengujian.
+  // Akses pengujian tetap tersedia tanpa mengubah alur aplikasi.
   window.TechOpsEvaluation = {
     evaluateRows
   };
