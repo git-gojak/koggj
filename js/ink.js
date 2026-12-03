@@ -650,56 +650,23 @@ async function exportPDF(data, onProgress) {
         
 onclone: (clonedDocument) => {
   const style = clonedDocument.createElement("style");
-
-  style.textContent = `
-    html,
-    body {
-      background: #ffffff !important;
-      background-image: none !important;
-      color: #172033 !important;
-    }
-
-    *,
-    *::before,
-    *::after {
-      background-image: none !important;
-      box-shadow: none !important;
-      text-shadow: none !important;
-    }
-  `;
-
+  style.textContent = printCSS;
   clonedDocument.head.appendChild(style);
 
-  clonedDocument.documentElement.style.setProperty(
-    "background",
-    "#ffffff",
-    "important"
+  const clonedBody = clonedDocument.querySelector(
+    ".ink-print-document"
   );
 
-  clonedDocument.body.style.setProperty(
-    "background",
-    "#ffffff",
-    "important"
-  );
-
-  clonedDocument.body.style.setProperty(
-    "background-image",
-    "none",
-    "important"
-  );
-
-  clonedDocument.querySelectorAll("*").forEach(element => {
-    element.style.setProperty("background-image", "none", "important");
-    element.style.setProperty("background-color", "transparent", "important");
-    element.style.setProperty("box-shadow", "none", "important");
-  });
-
-  const printBody = clonedDocument.querySelector(".ink-print-document");
-
-  if (printBody) {
-    printBody.style.setProperty(
-      "background-color",
+  if (clonedBody) {
+    clonedBody.style.setProperty(
+      "background",
       "#ffffff",
+      "important"
+    );
+
+    clonedBody.style.setProperty(
+      "color",
+      "#172033",
       "important"
     );
   }
