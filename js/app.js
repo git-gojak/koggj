@@ -22,10 +22,6 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
     },
-    connectivity: {
-      title: "Evaluasi Perangkat",
-      subtitle: "Analisis kelayakan komputer dan printer"
-    },
     guide: {
       title: "Panduan",
       subtitle: "Petunjuk penggunaan GoJak TechOps"
