@@ -932,14 +932,20 @@
       start + size
     );
 
-        const cards = pageRows.map(item => {
+      const cards = pageRows.map(item => {
       const row = item.row;
       const resultIndex = state.rows.indexOf(item);
+
+      const statusColorClass = {
+        suitable: "techops-icon-color-green",
+        attention: "techops-icon-color-yellow",
+        replacement: "techops-icon-color-red"
+      }[item.evaluation.status] || "";
 
       const identity = state.type === "computers"
         ? `
           <div>
-            <strong>
+            <strong class="${statusColorClass}">
               ${escapeHTML(row.komputer || "-")}
             </strong>
             <small>
@@ -949,7 +955,7 @@
         `
         : `
           <div>
-            <strong>
+            <strong class="${statusColorClass}">
               ${escapeHTML(row.serial || "-")}
             </strong>
             <small>
@@ -963,6 +969,24 @@
             </small>
           </div>
         `;
+
+      return `
+        <div class="flex-between">
+          ${identity}
+
+          <button
+            type="button"
+            class="inventory-sort-button"
+            data-eval-detail="${resultIndex}"
+            aria-label="Detail evaluasi"
+            title="Detail">
+
+            ${window.TechOpsIcons.render("detail")}
+
+          </button>
+        </div>
+      `;
+    }).join("");
 
       return `
         <div class="flex-between">
