@@ -198,7 +198,7 @@
       ? Number(match[1])
       : null;
   }
-    function getIntelGeneration(value) {
+     function getIntelGeneration(value) {
     const text = String(value ?? "").toUpperCase();
 
     const match = text.match(
@@ -208,12 +208,13 @@
     if (!match) return null;
 
     const model = match[1];
+    const firstTwo = Number(model.slice(0, 2));
 
     if (
       model.length === 5 ||
-      Number(model.slice(0, 2)) >= 10
+      (firstTwo >= 10 && firstTwo <= 19)
     ) {
-      return Number(model.slice(0, 2));
+      return firstTwo;
     }
 
     return Number(model.charAt(0));
