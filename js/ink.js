@@ -1,3 +1,4 @@
+
 /* =========================================================
    GOJAK TECHOPS — PENGAJUAN TINTA
    File: js/ink.js
@@ -6,9 +7,7 @@
    - Data dari API printers.list
    - Printer Arsip tidak dihitung
    - Pembagian pembelian menjadi 4 tahap
-   - Ekspor PDF A4 Portrait
-   - Ekspor Excel 3 sheet
-   - Dipanggil oleh tombol ekspor di halaman Inventory
+   - Laporan PDF melalui tab baru
    ========================================================= */
 
 (function () {
@@ -55,6 +54,7 @@
     const matches = [
       ...new Set(String(value || "").match(/\b001\b|\b003\b|\b664\b/g) || [])
     ];
+
     return matches.length === 1 ? matches[0] : "";
   }
 
@@ -86,10 +86,12 @@
               ? "Nama unit kosong"
               : "Tipe tinta tidak dikenali"
         });
+
         return;
       }
 
       const key = `${unit}||${type}`;
+
       if (!groups.has(key)) {
         groups.set(key, {
           unit,
@@ -104,6 +106,7 @@
       }
 
       const row = groups.get(key);
+
       row.printers += 1;
       row.quantities.BK += 2;
       row.quantities.C += 1;
@@ -112,7 +115,8 @@
     });
 
     const rows = [...groups.values()].sort((a, b) =>
-      a.unit.localeCompare(b.unit, "id") || a.type.localeCompare(b.type)
+      a.unit.localeCompare(b.unit, "id") ||
+      a.type.localeCompare(b.type)
     );
 
     // Setiap tipe dan warna dibagi merata ke empat tahap.
@@ -126,10 +130,14 @@
         const key = `${row.type}||${color}`;
 
         if (!typeColorStageCounts.has(key)) {
-          typeColorStageCounts.set(key, Array(STAGE_NAMES.length).fill(0));
+          typeColorStageCounts.set(
+            key,
+            Array(STAGE_NAMES.length).fill(0)
+          );
         }
 
         const counts = typeColorStageCounts.get(key);
+
         for (let i = 0; i < row.quantities[color]; i++) {
           let selectedStage = 0;
 
@@ -153,6 +161,7 @@
     });
 
     const summaryMap = new Map();
+
     rows.forEach(row => {
       if (!summaryMap.has(row.type)) {
         summaryMap.set(row.type, {
@@ -168,6 +177,7 @@
 
       COLORS.forEach(color => {
         const qty = row.quantities[color];
+
         summary.quantities[color] += qty;
         summary.total += qty * PRICES[row.type][color];
       });
@@ -180,17 +190,24 @@
     const totalBottles = rows.reduce(
       (total, row) => total + COLORS.reduce(
         (sum, color) => sum + row.quantities[color], 0
-      ), 0
+      ),
+      0
     );
 
-    const totalCost = typeSummary.reduce((sum, item) => sum + item.total, 0);
+    const totalCost = typeSummary.reduce(
+      (sum, item) => sum + item.total,
+      0
+    );
 
     return {
       rows,
       typeSummary,
       unsupported,
       activeCount: activePrinters.length,
-      countedPrinters: rows.reduce((sum, row) => sum + row.printers, 0),
+      countedPrinters: rows.reduce(
+        (sum, row) => sum + row.printers,
+        0
+      ),
       totalBottles,
       totalCost
     };
@@ -217,24 +234,33 @@
 
   function getStageTotals(rows) {
     const totals = Array(STAGE_NAMES.length).fill(0);
+
     rows.forEach(row => {
-            row.stages.forEach((stage, index) => {
+      row.stages.forEach((stage, index) => {
         totals[index] += COLORS.reduce(
-          (sum, color) => sum + stage[color] * PRICES[row.type][color], 0
+          (sum, color) =>
+            sum + stage[color] * PRICES[row.type][color],
+          0
         );
       });
     });
+
     return totals;
   }
 
   function getRowCost(row) {
     return COLORS.reduce(
-      (sum, color) => sum + row.quantities[color] * PRICES[row.type][color], 0
+      (sum, color) =>
+        sum + row.quantities[color] * PRICES[row.type][color],
+      0
     );
   }
 
   function getRowBottleCount(row) {
-    return COLORS.reduce((sum, color) => sum + row.quantities[color], 0);
+    return COLORS.reduce(
+      (sum, color) => sum + row.quantities[color],
+      0
+    );
   }
 
   function getStageTypeSummary(rows, stageIndex) {
@@ -258,13 +284,17 @@
       });
     });
 
-    return [...summary.values()].sort((a, b) => a.type.localeCompare(b.type));
+    return [...summary.values()].sort(
+      (a, b) => a.type.localeCompare(b.type)
+    );
   }
 
   function buildPrintDocument(data) {
     const totalByColor = color => data.rows.reduce(
-      (sum, row) => sum + row.quantities[color], 0
+      (sum, row) => sum + row.quantities[color],
+      0
     );
+
     const stageTotals = getStageTotals(data.rows);
 
     const detailRows = data.rows.map(row => `
@@ -272,7 +302,9 @@
         <td class="text-left">${escapeHTML(row.unit)}</td>
         <td>${escapeHTML(row.type)}</td>
         <td>${formatNumber(row.printers)}</td>
-        ${COLORS.map(color => `<td>${formatNumber(row.quantities[color])}</td>`).join("")}
+        ${COLORS.map(color =>
+          `<td>${formatNumber(row.quantities[color])}</td>`
+        ).join("")}
         <td>${formatNumber(getRowBottleCount(row))}</td>
         <td class="text-right">${formatMoney(getRowCost(row))}</td>
       </tr>
@@ -282,8 +314,15 @@
       <tr>
         <td>${escapeHTML(item.type)}</td>
         <td>${formatNumber(item.printers)}</td>
-        ${COLORS.map(color => `<td>${formatNumber(item.quantities[color])}</td>`).join("")}
-        <td>${formatNumber(COLORS.reduce((sum, color) => sum + item.quantities[color], 0))}</td>
+        ${COLORS.map(color =>
+          `<td>${formatNumber(item.quantities[color])}</td>`
+        ).join("")}
+        <td>${formatNumber(
+          COLORS.reduce(
+            (sum, color) => sum + item.quantities[color],
+            0
+          )
+        )}</td>
         <td class="text-right">${formatMoney(item.total)}</td>
       </tr>
     `).join("");
@@ -293,8 +332,11 @@
         <td>${name}</td>
         <td class="text-right">${formatMoney(stageTotals[index])}</td>
         <td>${data.totalCost
-          ? (stageTotals[index] / data.totalCost * 100).toFixed(2).replace(".", ",") + "%"
-          : "0%"}</td>
+          ? (
+              stageTotals[index] / data.totalCost * 100
+            ).toFixed(2).replace(".", ",") + "%"
+          : "0%"
+        }</td>
       </tr>
     `).join("");
 
@@ -303,31 +345,62 @@
       const totals = { BK: 0, C: 0, M: 0, Y: 0 };
 
       const rows = summary.map(item => {
-        COLORS.forEach(color => { totals[color] += item.quantities[color]; });
-        const bottles = COLORS.reduce((sum, color) => sum + item.quantities[color], 0);
+        COLORS.forEach(color => {
+          totals[color] += item.quantities[color];
+        });
+
+        const bottles = COLORS.reduce(
+          (sum, color) => sum + item.quantities[color],
+          0
+        );
+
         return `
           <tr>
             <td>${escapeHTML(item.type)}</td>
-            ${COLORS.map(color => `<td>${formatNumber(item.quantities[color])}</td>`).join("")}
+            ${COLORS.map(color =>
+              `<td>${formatNumber(item.quantities[color])}</td>`
+            ).join("")}
             <td>${formatNumber(bottles)}</td>
             <td class="text-right">${formatMoney(item.total)}</td>
           </tr>
         `;
       }).join("");
 
-      const bottles = COLORS.reduce((sum, color) => sum + totals[color], 0);
-      const cost = summary.reduce((sum, item) => sum + item.total, 0);
+      const bottles = COLORS.reduce(
+        (sum, color) => sum + totals[color],
+        0
+      );
+
+      const cost = summary.reduce(
+        (sum, item) => sum + item.total,
+        0
+      );
 
       return `
         <section class="print-stage">
           <h3>${name} — ${formatMoney(stageTotals[index])}</h3>
+
           <table>
-            <thead><tr><th>Tipe</th><th>BK</th><th>C</th><th>M</th><th>Y</th><th>Total Tinta</th><th>Biaya</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tipe</th>
+                <th>BK</th>
+                <th>C</th>
+                <th>M</th>
+                <th>Y</th>
+                <th>Total Tinta</th>
+                <th>Biaya</th>
+              </tr>
+            </thead>
+
             <tbody>
               ${rows || '<tr><td colspan="7">Belum ada data.</td></tr>'}
+
               <tr class="total">
                 <td>TOTAL</td>
-                ${COLORS.map(color => `<td>${formatNumber(totals[color])}</td>`).join("")}
+                ${COLORS.map(color =>
+                  `<td>${formatNumber(totals[color])}</td>`
+                ).join("")}
                 <td>${formatNumber(bottles)}</td>
                 <td class="text-right">${formatMoney(cost)}</td>
               </tr>
@@ -351,9 +424,6 @@
       timeStyle: "short"
     }).format(new Date());
 
-    // Gunakan stylesheet aplikasi yang sudah tersedia.
-    //const printCss = new URL("css/components.css", window.location.href).href;
-
     return `
       <!DOCTYPE html>
       <html lang="id">
@@ -362,6 +432,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Pengajuan Tinta GoJak TechOps</title>
       </head>
+
       <body class="ink-print-document">
         <header class="print-header">
           <h1>Pengajuan Kebutuhan Tinta Printer</h1>
@@ -369,22 +440,51 @@
         </header>
 
         <div class="print-summary">
-          <div><span>Printer Aktif</span><strong>${formatNumber(data.activeCount)}</strong></div>
-          <div><span>Printer Terhitung</span><strong>${formatNumber(data.countedPrinters)}</strong></div>
-          <div><span>Total Tinta</span><strong>${formatNumber(data.totalBottles)}</strong></div>
-          <div><span>Total Anggaran</span><strong>${formatMoney(data.totalCost)}</strong></div>
+          <div>
+            <span>Printer Aktif</span>
+            <strong>${formatNumber(data.activeCount)}</strong>
+          </div>
+          <div>
+            <span>Printer Terhitung</span>
+            <strong>${formatNumber(data.countedPrinters)}</strong>
+          </div>
+          <div>
+            <span>Total Tinta</span>
+            <strong>${formatNumber(data.totalBottles)}</strong>
+          </div>
+          <div>
+            <span>Total Anggaran</span>
+            <strong>${formatMoney(data.totalCost)}</strong>
+          </div>
         </div>
 
         <section class="print-section">
           <h2>A. Rincian Pengajuan per Unit</h2>
+
           <table>
-            <thead><tr><th>Unit</th><th>Tipe</th><th>Printer</th><th>BK</th><th>C</th><th>M</th><th>Y</th><th>Total Tinta</th><th>Total Biaya</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Unit</th>
+                <th>Tipe</th>
+                <th>Printer</th>
+                <th>BK</th>
+                <th>C</th>
+                <th>M</th>
+                <th>Y</th>
+                <th>Total Tinta</th>
+                <th>Total Biaya</th>
+              </tr>
+            </thead>
+
             <tbody>
               ${detailRows || '<tr><td colspan="9">Belum ada data.</td></tr>'}
+
               <tr class="total">
                 <td colspan="2">TOTAL</td>
                 <td>${formatNumber(data.countedPrinters)}</td>
-                ${COLORS.map(color => `<td>${formatNumber(totalByColor(color))}</td>`).join("")}
+                ${COLORS.map(color =>
+                  `<td>${formatNumber(totalByColor(color))}</td>`
+                ).join("")}
                 <td>${formatNumber(data.totalBottles)}</td>
                 <td class="text-right">${formatMoney(data.totalCost)}</td>
               </tr>
@@ -394,22 +494,49 @@
 
         <section class="print-section">
           <h2>B. Rekapitulasi Berdasarkan Tipe Tinta</h2>
+
           <table>
-            <thead><tr><th>Tipe</th><th>Printer</th><th>BK</th><th>C</th><th>M</th><th>Y</th><th>Total Tinta</th><th>Total Biaya</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tipe</th>
+                <th>Printer</th>
+                <th>BK</th>
+                <th>C</th>
+                <th>M</th>
+                <th>Y</th>
+                <th>Total Tinta</th>
+                <th>Total Biaya</th>
+              </tr>
+            </thead>
+
             <tbody>
               ${recapRows || '<tr><td colspan="8">Belum ada data.</td></tr>'}
+
               <tr class="total">
-                <td>TOTAL</td><td>${formatNumber(data.countedPrinters)}</td>
-                ${COLORS.map(color => `<td>${formatNumber(totalByColor(color))}</td>`).join("")}
+                <td>TOTAL</td>
+                <td>${formatNumber(data.countedPrinters)}</td>
+                ${COLORS.map(color =>
+                  `<td>${formatNumber(totalByColor(color))}</td>`
+                ).join("")}
                 <td>${formatNumber(data.totalBottles)}</td>
                 <td class="text-right">${formatMoney(data.totalCost)}</td>
               </tr>
             </tbody>
           </table>
 
-          <h2 class="print-subheading">Ringkasan Anggaran Empat Tahap</h2>
+          <h2 class="print-subheading">
+            Ringkasan Anggaran Empat Tahap
+          </h2>
+
           <table>
-            <thead><tr><th>Tahap</th><th>Total Biaya</th><th>Persentase</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Tahap</th>
+                <th>Total Biaya</th>
+                <th>Persentase</th>
+              </tr>
+            </thead>
+
             <tbody>${stageRows}</tbody>
           </table>
         </section>
@@ -422,9 +549,22 @@
         ${data.unsupported.length ? `
           <section class="print-section print-page-break">
             <h2>D. Data Printer Tidak Terhitung</h2>
-            <p>${formatNumber(data.unsupported.length)} printer perlu diperiksa dan belum masuk perhitungan.</p>
+
+            <p>
+              ${formatNumber(data.unsupported.length)}
+              printer perlu diperiksa dan belum masuk perhitungan.
+            </p>
+
             <table>
-              <thead><tr><th>Unit</th><th>Serial</th><th>Tipe Tinta</th><th>Keterangan</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Unit</th>
+                  <th>Serial</th>
+                  <th>Tipe Tinta</th>
+                  <th>Keterangan</th>
+                </tr>
+              </thead>
+
               <tbody>${unsupportedRows}</tbody>
             </table>
           </section>
@@ -434,22 +574,25 @@
     `;
   }
 
-   //pdf
-  
+  async function exportPDF(data, onProgress, printWindow) {
+    if (!data) {
+      throw new Error("Data kebutuhan tinta belum tersedia.");
+    }
 
-async function exportPDF(data, onProgress, printWindow) {
-  if (!data) {
-    throw new Error("Data kebutuhan tinta belum tersedia.");
-  }
+    if (!printWindow || printWindow.closed) {
+      throw new Error(
+        "Tab laporan tidak tersedia. Klik tombol PDF kembali."
+      );
+    }
 
-  if (!printWindow || printWindow.closed) {
-    throw new Error("Tab laporan tidak tersedia.");
-  }
-
-  const documentHTML = buildPrintDocument(data);
-
+    const documentHTML = buildPrintDocument(data);
 
     const printCSS = `
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
+
       html,
       body.ink-print-document {
         width: 100%;
@@ -593,116 +736,56 @@ async function exportPDF(data, onProgress, printWindow) {
       }
     `;
 
-    const pdfWorker = window.html2pdf()
-      .set({
-        margin: [10, 10, 10, 10],
-        filename,
-        image: {
-          type: "jpeg",
-          quality: 0.98
-        },
-        html2canvas: {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: "#ffffff",
-          logging: false,
-          windowWidth: 850,
-          imageTimeout: 15000,
-        
-onclone: (clonedDocument) => {
-  const style = clonedDocument.createElement("style");
+    const styledHTML = documentHTML.replace(
+      "</head>",
+      `<style>${printCSS}</style></head>`
+    );
 
-  style.textContent = `
-    html,
-    body {
-      background-color: #ffffff !important;
-      background-image: none !important;
+    if (!styledHTML.includes("</head>")) {
+      throw new Error("Struktur dokumen laporan tidak valid.");
     }
 
-    body,
-    body * {
-      box-shadow: none !important;
-      text-shadow: none !important;
+    printWindow.document.open();
+    printWindow.document.write(styledHTML);
+    printWindow.document.close();
+    printWindow.focus();
+
+    onProgress?.("Laporan siap dicetak.");
+
+    return true;
+  }
+
+  async function run(options = {}) {
+    if (!isAdmin()) {
+      throw new Error("Ekspor PDF hanya dapat digunakan Admin.");
     }
-  `;
 
-  clonedDocument.head.appendChild(style);
+    if (state.loading) {
+      throw new Error("Proses ekspor sedang berjalan.");
+    }
 
-  clonedDocument.documentElement.style.setProperty(
-    "background",
-    "#ffffff",
-    "important"
-  );
+    if (!options.printWindow || options.printWindow.closed) {
+      throw new Error(
+        "Tab laporan tidak tersedia. Klik tombol PDF kembali."
+      );
+    }
 
-  clonedDocument.documentElement.style.setProperty(
-    "background-image",
-    "none",
-    "important"
-  );
+    state.loading = true;
 
-  clonedDocument.body.style.setProperty(
-    "background",
-    "#ffffff",
-    "important"
-  );
+    try {
+      const data = await loadData(options.onProgress);
 
-  clonedDocument.body.style.setProperty(
-    "background-image",
-    "none",
-    "important"
-  );
-} // penutup fungsi onclone
-}, // penutup objek html2canvas
+      await exportPDF(
+        data,
+        options.onProgress,
+        options.printWindow
+      );
 
-        jsPDF: {
-          unit: "mm",
-          format: "a4",
-          orientation: "portrait"
-        },
-        pagebreak: {
-          mode: ["css", "legacy"]
-        }
-      })
-      .from(printBody);
-
-    onProgress?.("Membuat PDF...");
-
-    await pdfWorker.toCanvas();
-    await pdfWorker.toPdf();
-    await pdfWorker.save();
-
-    onProgress?.("File PDF berhasil dibuat.");
-    return true;
-
-  } catch (error) {
-    console.error("Export PDF gagal:", error);
-    throw new Error(error?.message || "Gagal membuat file PDF.");
-
-  } finally {
-    iframe.remove();
-  }
-}
-  
-  // Dipanggil oleh tombol PDF dan Excel yang sudah tersedia di halaman Inventory.
-async function run(options = {}) {
-  if (!isAdmin()) {
-    throw new Error("Ekspor PDF hanya dapat digunakan Admin.");
+      return true;
+    } finally {
+      state.loading = false;
+    }
   }
 
-  if (state.loading) {
-    throw new Error("Proses ekspor sedang berjalan.");
-  }
-
-  state.loading = true;
-
-  try {
-    const data = await loadData(options.onProgress);
-    await exportPDF(data, options.onProgress);
-    return true;
-  } finally {
-    state.loading = false;
-  }
-}
-
-window.TechOpsInkExport = { run };
+  window.TechOpsInkExport = { run };
 })();
