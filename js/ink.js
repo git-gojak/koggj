@@ -233,20 +233,27 @@
     };
   }
 
-  async function loadData() {
-    const printers = await window.TechOpsAPI.get(
-      "printers.list",
-      { includeArchived: true }
-    );
-
-    if (!Array.isArray(printers)) {
-      throw new Error("Data printer tidak berbentuk daftar.");
-    }
-
-    state.data = calculate(printers);
-    state.lastUpdated = new Date();
-    return state.data;
-  }
+   async function loadData(onProgress) {
+     onProgress?.("Mengambil data printer terbaru...");
+   
+     const printers = await window.TechOpsAPI.get(
+       "printers.list",
+       { includeArchived: true }
+     );
+   
+     onProgress?.("Memvalidasi data printer...");
+   
+     if (!Array.isArray(printers)) {
+       throw new Error("Data printer tidak berbentuk daftar.");
+     }
+   
+     onProgress?.("Menghitung kebutuhan dan pembagian tinta...");
+   
+     state.data = calculate(printers);
+     state.lastUpdated = new Date();
+   
+     return state.data;
+   }
 
   function renderAccessDenied() {
     const root = getRoot();
@@ -762,24 +769,48 @@
     `;
   }
 
-  function exportPDF() {
-    if (!state.data || state.loading) return;
-
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      alert("Jendela PDF diblokir browser. Izinkan pop-up untuk situs ini.");
-      return;
-    }
-
-    printWindow.document.open();
-    printWindow.document.write(buildPrintDocument(state.data));
-    printWindow.document.close();
-
-    printWindow.onload = () => {
-      printWindow.focus();
-      printWindow.print();
-    };
+async function exportPDF(data, printWindow, onProgress) {
+  if (!data) {
+    throw new Error("Data kebutuhan tinta belum tersedia.");
   }
+
+  if (!printWindow || printWindow.closed) {
+    throw new Error("Jendela cetak PDF tidak tersedia.");
+  }
+
+  onProgress?.("Menyusun dokumen PDF A4 Portrait...");
+
+  const documentHTML = buildPrintDocument(data);
+
+  onProgress?.("Membuka dokumen untuk dicetak...");
+
+  await new Promise((resolve, reject) => {
+    try {
+      printWindow.addEventListener(
+        "load",
+        () => {
+          try {
+            printWindow.focus();
+            printWindow.print();
+            resolve();
+          } catch (error) {
+            reject(error);
+          }
+        },
+        { once: true }
+      );
+
+      printWindow.document.open();
+      printWindow.document.write(documentHTML);
+      printWindow.document.close();
+
+    } catch (error) {
+      reject(error);
+    }
+  });
+
+  onProgress?.("Dokumen PDF siap dicetak.");
+}
 
   async function refresh() {
     if (!isAdmin()) {
@@ -885,21 +916,18 @@
     return row;
   }
 
-  async function exportExcel() {
-    if (!state.data || state.loading) return;
+  async function exportExcel(data, onProgress) {
+    if (!window.ExcelJS) {
+         throw new Error(
+         "ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi."
+        );
+    }
     if (!window.ExcelJS) {
       alert("ExcelJS belum tersedia. Periksa koneksi internet kemudian muat ulang aplikasi.");
       return;
     }
 
-    const button = $("#inkExportButton");
-    if (button) {
-      button.disabled = true;
-      button.textContent = "Menyiapkan Excel...";
-    }
-
     try {
-      const data = state.data;
       const workbook = new window.ExcelJS.Workbook();
       workbook.creator = "GoJak TechOps";
       workbook.title = "Pengajuan Tinta GoJak TechOps";
@@ -907,6 +935,7 @@
       workbook.created = new Date();
 
       // SHEET 1 — RINCIAN
+      onProgress?.("Membuat sheet 1 dari 3: Rincian...");
       const detail = workbook.addWorksheet("01 Rincian");
       const detailHeaders = [
         "Unit", "Tipe", "Jumlah Printer",
@@ -964,6 +993,7 @@
       styleExcelBody(detail);
 
       // SHEET 2 — REKAPITULASI
+       onProgress?.("Membuat sheet 2 dari 3: Rekapitulasi...");
       const recap = workbook.addWorksheet("02 Rekapitulasi");
       const recapHeaders = [
         "Tipe", "Jumlah Printer",
@@ -1019,6 +1049,7 @@
       styleExcelBody(recap);
 
       // SHEET 3 — RINGKASAN EMPAT TAHAP
+       onProgress?.("Membuat sheet 3 dari 3: Ringkasan Tahap...");
       const stageSheet = workbook.addWorksheet("03 Ringkasan Tahap");
       const stageHeaders = [
         "Tahap", "Tipe Tinta", "BK", "C", "M", "Y", "Total Tinta", "Total Biaya"
@@ -1074,7 +1105,7 @@
         stageSheet.getColumn(col).numFmt = "#,##0";
       });
       styleExcelBody(stageSheet);
-
+      onProgress?.("Menggabungkan seluruh sheet dan membuat file Excel...");
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -1087,11 +1118,11 @@
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      toast("File Excel berhasil dibuat.");
-    } catch (error) {
-      console.error("Export Excel gagal:", error);
-      alert("Gagal membuat Excel: " + (error.message || error));
-    } finally {
+      onProgress?.("File Excel berhasil dibuat.");
+      } catch (error) {
+        console.error("Export Excel gagal:", error);
+        throw error;
+      } finally {
       const currentButton = $("#inkExportButton");
       if (currentButton) {
         currentButton.disabled = false;
