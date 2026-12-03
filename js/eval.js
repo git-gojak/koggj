@@ -827,7 +827,7 @@
   // KATEGORI DAN JUMLAH PERANGKAT
   // -----------------------------------------------------
 
-  function renderCategories() {
+    function renderCategories() {
     const cfg = standard();
     const counts = {};
 
@@ -844,25 +844,30 @@
 
     if (!target) return;
 
-    target.innerHTML = cfg.status.order.map(key => `
-      <button
-        type="button"
-        class="inventory-button ${
-          state.category === key
-            ? "inventory-primary"
-            : ""
-        }"
-        data-eval-category="${escapeHTML(key)}">
+    target.innerHTML = `
+      <div class="inventory-summary" role="tablist">
+        ${cfg.status.order.map(key => `
+          <button
+            type="button"
+            class="inventory-button ${
+              state.category === key
+                ? "inventory-primary"
+                : ""
+            }"
+            role="tab"
+            aria-selected="${state.category === key}"
+            data-eval-category="${escapeHTML(key)}">
 
-        ${escapeHTML(cfg.status.labels[key])}:
-        <strong>${counts[key] || 0}</strong>
+            ${escapeHTML(cfg.status.labels[key])}:
+            <strong>${counts[key] || 0}</strong>
 
-      </button>
-    `).join("");
+          </button>
+        `).join("")}
+      </div>
+    `;
 
     renderList();
   }
-
   // -----------------------------------------------------
   // DAFTAR HASIL DAN PAGINATION
   // -----------------------------------------------------
@@ -927,59 +932,54 @@
       start + size
     );
 
-    const cards = pageRows.map(item => {
+        const cards = pageRows.map(item => {
       const row = item.row;
       const resultIndex = state.rows.indexOf(item);
 
       const identity = state.type === "computers"
         ? `
-          <strong>
-            ${escapeHTML(row.komputer || "-")}
-          </strong>
-          <small>
-            Pengguna:
-            ${escapeHTML(row.pengguna || "-")}
-          </small>
+          <div>
+            <strong>
+              ${escapeHTML(row.komputer || "-")}
+            </strong>
+            <small>
+              ${escapeHTML(row.pengguna || "-")}
+            </small>
+          </div>
         `
         : `
-          <strong>
-            ${escapeHTML(row.serial || "-")}
-          </strong>
-          <small>
-            ${escapeHTML(
-              [
-                row.unit,
-                row.merek,
-                row.model
-              ].filter(Boolean).join(" · ") || "-"
-            )}
-          </small>
+          <div>
+            <strong>
+              ${escapeHTML(row.serial || "-")}
+            </strong>
+            <small>
+              ${escapeHTML(
+                [
+                  row.unit,
+                  row.merek,
+                  row.model
+                ].filter(Boolean).join(" · ") || "-"
+              )}
+            </small>
+          </div>
         `;
 
       return `
-        <article class="glass-card">
+        <div class="flex-between">
 
           ${identity}
 
-          <p>
-            <strong>
-              ${escapeHTML(
-                cfg.status.labels[item.evaluation.status]
-              )}
-            </strong>
-          </p>
-
           <button
             type="button"
-            class="inventory-button"
-            data-eval-detail="${resultIndex}">
+            class="inventory-refresh-icon"
+            data-eval-detail="${resultIndex}"
+            aria-label="Detail evaluasi">
 
             ${window.TechOpsIcons.render("detail")}
-            Detail
 
           </button>
 
-        </article>
+        </div>
       `;
     }).join("");
 
