@@ -295,9 +295,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="computerAcquired">—</b> Ditambahkan
+              ${iconSvg("plus")} <b id="computerAcquired">—</b>
               <i>·</i>
-              ${iconSvg("trash")} <b id="computerArchived">—</b> Diarsipkan
+              ${iconSvg("trash")} <b id="computerArchived">—</b>
             </small>
           </div>
         </article>
@@ -311,9 +311,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="printerAcquired">—</b> Ditambahkan
+              ${iconSvg("plus")} <b id="printerAcquired">—</b>
               <i>·</i>
-              ${iconSvg("trash")} <b id="printerArchived">—</b> Diarsipkan
+              ${iconSvg("trash")} <b id="printerArchived">—</b>
             </small>
           </div>
         </article>
@@ -349,7 +349,7 @@ async function loadData() {
       <article class="glass-card dash-panel">
         <div class="card-heading">
           <div>
-            <h3>Monitoring Perangkat per Unit</h3>
+            <h3>Monitoring Perangkat</h3>
             <p>Jumlah komputer dan printer pada setiap unit</p>
           </div>
         </div>
@@ -359,7 +359,7 @@ async function loadData() {
       <article class="glass-card dash-panel">
         <div class="card-heading">
           <div>
-            <h3>Monitoring Jadwal Maintenance</h3>
+            <h3>Monitoring Jadwal</h3>
             <p>Jadwal perawatan terdekat di setiap perangkat</p>
           </div>
         </div>
@@ -369,7 +369,7 @@ async function loadData() {
       <article class="glass-card dash-panel">
         <div class="card-heading">
           <div>
-            <h3>Aktivitas Maintenance Terbaru</h3>
+            <h3>Aktivitas Terbaru</h3>
             <p>Catatan perawatan dan perbaikan perangkat | max 25 Unit</p>
           </div>
         </div>
@@ -736,53 +736,8 @@ const pagination = allRows.length
         </small>
       </div>
     </div>
-  `;
-
+  `;      
           
-          /*
-  const device = findInventoryDevice(row, map);
-
-  const brand =
-    device?.merek ||
-    row.manufacturer ||
-    row.merek ||
-    row.Merek ||
-    name;
-
-  const model =
-    getDeviceModel(row, map) ||
-    "Model tidak tersedia";
-
-  const serial = row.serial || "";
-
-  const detail = [model, serial]
-    .filter(Boolean)
-    .map(esc)
-    .join(" · ");
-
-  const activity =
-    row.jenis_kegiatan ||
-    row.kegiatan ||
-    "Maintenance";
-
-  return `
-    <div class="dashboard-activity-item">
-      <span class="dashboard-activity-icon ${type}">
-        ${iconSvg(type === "printer" ? "printer" : "computer")}
-      </span>
-
-      <div class="dashboard-activity-info">
-        <strong>${esc(brand)} · ${detail}</strong>
-
-        <small>
-          ${esc(activity)} ·
-          ${esc(row.kondisi || "Kondisi belum diisi")} ·
-          ${esc(fmtDateTime(date))}
-        </small>
-      </div>
-    </div>
-  `;
-  */
 }).join("")}
       </div>
 
