@@ -91,7 +91,6 @@
       printers: null
     }
   };
-  let exportBusy = false;
 
   const $ = (selector, root = document) =>
     root.querySelector(selector);
