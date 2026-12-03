@@ -23,9 +23,7 @@
     computer: {
       weights: {
         age: 1,
-        cpu: 1,
-        core: 1,
-        thread: 1,
+        processor: 1,
         ram: 1,
         storage: 1
       },
@@ -63,6 +61,25 @@
         },
         unknownStatus: "attention",
         unknownReason: "Kelas prosesor tidak tersedia atau belum dapat dikenali."
+      },
+
+        processor: {
+        intelGeneration: [
+          {
+            max: 5,
+            status: "replacement",
+            reason: "Prosesor Intel generasi 1 sampai 5 masuk kategori Perlu Diganti."
+          },
+          {
+            max: 7,
+            status: "attention",
+            reason: "Prosesor Intel generasi 6 sampai 7 masuk kategori Perlu Diperhatikan."
+          },
+          {
+            status: "suitable",
+            reason: "Prosesor Intel generasi 8 ke atas masuk kategori Layak."
+          }
+        ]
       },
 
       core: {
