@@ -700,9 +700,10 @@ const pagination = allRows.length
     row.kegiatan ||
     "Maintenance";
 
+  
   return `
-    <div class="dashboard-activity-item">
-      <div class="dashboard-activity-info">
+    <div class="dashboard-schedule-item dashboard-activity-item">
+      <div>
         <strong>
           ${iconSvg(type === "printer" ? "printer" : "computer")}
           ${esc(name)}
@@ -716,6 +717,7 @@ const pagination = allRows.length
       </div>
     </div>
   `;
+
 
           
           /*
