@@ -688,27 +688,47 @@ const pagination = allRows.length
     ? `
       <div class="dashboard-activity-list">
        ${rows.map(({ row, date }) => {
+  
+
+
   const type = typeOf(row.jenis_aset);
 
   const name =
     row.nama_aset ||
     (type === "printer" ? "Printer" : "Komputer");
-  
- 
+
+  const device = findInventoryDevice(row, map);
+
+  const brand =
+    device?.merek ||
+    row.manufacturer ||
+    row.merek ||
+    row.Merek ||
+    name;
+
+  const model =
+    getDeviceModel(row, map) ||
+    "Model tidak tersedia";
+
+  const serial = row.serial || "";
+
+  const detail = [model, serial]
+    .filter(Boolean)
+    .map(esc)
+    .join(" · ");
+
   const activity =
     row.jenis_kegiatan ||
     row.kegiatan ||
     "Maintenance";
 
-  
   return `
     <div class="dashboard-schedule-item dashboard-activity-item">
       <div>
         <strong>
           ${iconSvg(type === "printer" ? "printer" : "computer")}
-          ${esc(name)}
+          ${esc(brand)} · ${detail}
         </strong>
-
         <small>
           ${esc(activity)} ·
           ${esc(row.kondisi || "Kondisi belum diisi")} ·
@@ -717,7 +737,6 @@ const pagination = allRows.length
       </div>
     </div>
   `;
-
 
           
           /*
