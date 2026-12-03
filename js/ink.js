@@ -434,7 +434,9 @@
     `;
   }
 
-  async function exportPDF(data, onProgress) {
+   //pdf
+   
+async function exportPDF(data, onProgress) {
   if (!data) {
     throw new Error("Data kebutuhan tinta belum tersedia.");
   }
@@ -486,77 +488,59 @@
 
     const filename = `Pengajuan_Tinta_${datePart}.pdf`;
 
-  
+    const pdfWorker = window.html2pdf()
+      .set({
+        margin: [12, 12, 12, 12],
+        filename,
+        image: {
+          type: "jpeg",
+          quality: 0.95
+        },
+        html2canvas: {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          logging: false,
+          windowWidth: 850,
+          imageTimeout: 15000,
+          onclone: (clonedDocument) => {
+            clonedDocument.querySelectorAll("*").forEach(element => {
+              element.style.setProperty(
+                "background-image",
+                "none",
+                "important"
+              );
 
-const pdfWorker = window.html2pdf()
-  .set({
-    margin: [12, 12, 12, 12],
-    filename,
-    image: {
-      type: "jpeg",
-      quality: 0.95
-    },
-    html2canvas: {
-      scale: 2,
-      useCORS: true,
-      backgroundColor: "#ffffff",
-      logging: false,
-      windowWidth: 850,
-      imageTimeout: 15000,
+              element.style.setProperty(
+                "list-style-image",
+                "none",
+                "important"
+              );
 
-      // Hilangkan CSS image yang tidak didukung html2canvas.
-      // Warna latar tetap dipertahankan.
-      onclone: (clonedDocument) => {
-        clonedDocument.querySelectorAll("*").forEach(element => {
-          element.style.setProperty(
-            "background-image",
-            "none",
-            "important"
-          );
+              element.style.setProperty(
+                "border-image-source",
+                "none",
+                "important"
+              );
+            });
+          }
+        },
+        jsPDF: {
+          unit: "mm",
+          format: "a4",
+          orientation: "portrait"
+        },
+        pagebreak: {
+          mode: ["css", "legacy"]
+        }
+      })
+      .from(printBody);
 
-          element.style.setProperty(
-            "list-style-image",
-            "none",
-            "important"
-          );
+    onProgress?.("Membuat PDF...");
 
-          element.style.setProperty(
-            "border-image-source",
-            "none",
-            "important"
-          );
-        });
-      }
-    },
-    jsPDF: {
-      unit: "mm",
-      format: "a4",
-      orientation: "portrait"
-    },
-    pagebreak: {
-      mode: ["css", "legacy"]
-    }
-  })
-  .from(printBody);
-
-await pdfWorker.toCanvas();
-await pdfWorker.toPdf();
-await pdfWorker.save();
-
-const canvas = await html2canvas(printBody);
-console.log("Canvas berhasil:", canvas.width, canvas.height);
-
-console.log("[PDF] Tahap image");
-await pdfWorker.toImg();
-
-console.log("[PDF] Tahap PDF");
-await pdfWorker.toPdf();
-
-console.log("[PDF] Tahap simpan");
-await pdfWorker.save();
-
-console.log("[PDF] Selesai");
-
+    await pdfWorker.toCanvas();
+    await pdfWorker.toPdf();
+    await pdfWorker.save();
 
     onProgress?.("File PDF berhasil dibuat.");
     return true;
@@ -570,6 +554,7 @@ console.log("[PDF] Selesai");
   }
 }
 
+   //excel
   function styleExcelHeader(row) {
     row.height = 30;
     row.eachCell(cell => {
