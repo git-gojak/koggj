@@ -609,6 +609,13 @@
     const special = rules.specialRule;
     const conditions = special.conditions || {};
 
+    // Intel generasi 1 sampai 5 langsung Perlu Diganti.
+    const oldIntelPlatform =
+      intelGeneration !== null &&
+      intelGeneration >= 1 &&
+      intelGeneration <= 5;
+
+    // Aturan khusus AMD/non-Intel tetap menggunakan aturan lama.
     const specialMatched = Boolean(
       special.enabled &&
       intelGeneration === null &&
@@ -629,19 +636,22 @@
     );
 
     return {
-      status: specialMatched
-        ? special.outcome
-        : result.status,
+      status: oldIntelPlatform
+        ? "replacement"
+        : specialMatched
+          ? special.outcome
+          : result.status,
 
       parameters,
 
-      specialReason: specialMatched
-        ? special.reason
-        : "",
+      specialReason: oldIntelPlatform
+        ? `Prosesor Intel generasi ${intelGeneration} termasuk platform lama dan tidak layak di-upgrade hanya dengan mengganti CPU.`
+        : specialMatched
+          ? special.reason
+          : "",
 
       totals: result.totals
     };
-  }
 
   // -----------------------------------------------------
   // EVALUASI PRINTER
