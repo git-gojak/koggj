@@ -831,23 +831,47 @@
 // EKSPOR KEBUTUHAN TINTA
 // =======================================================
 
+
 async function startInkExport(format) {
   if (!isAdmin() || exportBusy) return;
 
   exportBusy = true;
 
-  // PDF harus membuka tab secara langsung dari klik pengguna
-  // agar tidak terkena pemblokiran pop-up browser.
-  const printWindow = format === "pdf"
-    ? window.open("", "_blank")
-    : null;
+  // =====================================================
+  // PDF — LANGSUNG UNDUH TANPA DIALOG
+  // =====================================================
 
-  const title = format === "pdf"
-    ? "Ekspor PDF Kebutuhan Tinta"
-    : "Ekspor Excel Kebutuhan Tinta";
+  if (format === "pdf") {
+    try {
+      const engine = window.TechOpsInkExport;
+
+      if (!engine || typeof engine.run !== "function") {
+        throw new Error("Mesin ekspor tinta belum tersedia.");
+      }
+
+      await engine.run("pdf");
+
+    } catch (error) {
+      console.error("Ekspor PDF gagal:", error);
+
+      alert(
+        error?.message ||
+        "Gagal membuat file PDF."
+      );
+
+    } finally {
+      exportBusy = false;
+    }
+
+    return;
+  }
+
+  // =====================================================
+  // EXCEL — ALUR LAMA TETAP DIPERTAHANKAN
+  // =====================================================
 
   const overlay = openModal(
-    title,
+    "Ekspor Excel Kebutuhan Tinta",
     `
       <p id="inkExportStatus">
         Proses sedang dimulai...
@@ -897,51 +921,36 @@ async function startInkExport(format) {
   closeButton.addEventListener("click", closeModal);
 
   try {
-    if (format === "pdf" && !printWindow) {
-      throw new Error(
-        "Jendela PDF diblokir browser. Izinkan pop-up untuk situs ini."
-      );
-    }
-
     const engine = window.TechOpsInkExport;
 
     if (!engine || typeof engine.run !== "function") {
       throw new Error("Mesin ekspor tinta belum tersedia.");
     }
 
-    await engine.run(format, {
-      printWindow,
+    await engine.run("excel", {
       onProgress: addLog
     });
 
-    status.textContent = format === "pdf"
-      ? "Dokumen PDF siap. Jendela cetak telah dibuka."
-      : "File Excel berhasil dibuat dan unduhan dimulai.";
+    status.textContent =
+      "File Excel berhasil dibuat dan unduhan dimulai.";
 
-    addLog(
-      format === "pdf"
-        ? "Proses PDF selesai."
-        : "Proses Excel selesai."
-    );
+    addLog("Proses Excel selesai.");
 
     closeButton.disabled = false;
     closeButton.textContent = "Tutup";
 
   } catch (error) {
-    console.error("Ekspor kebutuhan tinta gagal:", error);
+    console.error("Ekspor Excel gagal:", error);
 
     status.textContent = "Proses ekspor gagal.";
 
     addLog(
-      error?.message || "Terjadi kesalahan yang tidak diketahui."
+      error?.message ||
+      "Terjadi kesalahan yang tidak diketahui."
     );
 
     closeButton.disabled = false;
     closeButton.textContent = "Tutup";
-
-    if (printWindow && !printWindow.closed) {
-      printWindow.close();
-    }
 
   } finally {
     exportBusy = false;
