@@ -361,7 +361,6 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>Pengajuan Tinta GoJak TechOps</title>
-        <link rel="stylesheet" href="${escapeHTML(printCss)}">
       </head>
       <body class="ink-print-document">
         <header class="print-header">
