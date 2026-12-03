@@ -700,6 +700,10 @@
   gap: 18px;
 }
 
+#guideRoot ol {
+  padding-left: 24px;
+}
+
 .maintenance-form-intro {
   color: var(--text-secondary);
   font-size: 12px;
