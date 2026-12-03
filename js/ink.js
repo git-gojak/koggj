@@ -1,13 +1,12 @@
-
 /* =========================================================
    GOJAK TECHOPS — PENGAJUAN TINTA
    File: js/ink.js
 
-   - Mesin perhitungan kebutuhan tinta
-   - Data dari API printers.list
-   - Printer Arsip tidak dihitung
-   - Pembagian pembelian menjadi 4 tahap
-   - Laporan PDF melalui tab baru
+- Mesin perhitungan kebutuhan tinta
+- Data dari API printers.list
+- Printer Arsip tidak dihitung
+- Pembagian pembelian menjadi 4 tahap
+- Laporan PDF melalui tab baru (Ctrl + P)
    ========================================================= */
 
 (function () {
@@ -202,6 +201,7 @@
     return {
       rows,
       typeSummary,
+      stageTotals,
       unsupported,
       activeCount: activePrinters.length,
       countedPrinters: rows.reduce(
@@ -230,22 +230,6 @@
     onProgress?.("Menghitung kebutuhan dan pembagian tinta...");
 
     return calculate(printers);
-  }
-
-  function getStageTotals(rows) {
-    const totals = Array(STAGE_NAMES.length).fill(0);
-
-    rows.forEach(row => {
-      row.stages.forEach((stage, index) => {
-        totals[index] += COLORS.reduce(
-          (sum, color) =>
-            sum + stage[color] * PRICES[row.type][color],
-          0
-        );
-      });
-    });
-
-    return totals;
   }
 
   function getRowCost(row) {
@@ -295,7 +279,7 @@
       0
     );
 
-    const stageTotals = getStageTotals(data.rows);
+    const { stageTotals } = data;
 
     const detailRows = data.rows.map(row => `
       <tr>
@@ -412,10 +396,10 @@
 
     const unsupportedRows = data.unsupported.map(item => `
       <tr>
-        <td>${escapeHTML(item.unit)}</td>
+        <td class="text-left">${escapeHTML(item.unit)}</td>
         <td>${escapeHTML(item.serial)}</td>
         <td>${escapeHTML(item.tinta)}</td>
-        <td>${escapeHTML(item.reason)}</td>
+        <td class="text-left">${escapeHTML(item.reason)}</td>
       </tr>
     `).join("");
 
@@ -593,145 +577,164 @@
         margin: 10mm;
       }
 
+      * {
+        box-sizing: border-box;
+      }
+
       html,
       body.ink-print-document {
         width: 100%;
         min-height: 100%;
         margin: 0;
         padding: 0;
-        background: #ffffff !important;
-        color: #172033 !important;
-        font-family: Arial, Helvetica, sans-serif !important;
-        font-size: 11px !important;
-        line-height: 1.45 !important;
-        color-scheme: light !important;
+        background: #ffffff;
+        color: #172033;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 11px;
+        line-height: 1.45;
+        color-scheme: light;
       }
 
-      .ink-print-document,
-      .ink-print-document * {
-        box-sizing: border-box !important;
-        background-image: none !important;
-        box-shadow: none !important;
-        text-shadow: none !important;
-      }
-
-      .ink-print-document {
-        padding: 12px !important;
+      @media screen {
+        body.ink-print-document {
+          max-width: 210mm;
+          margin: 0 auto;
+          padding: 20px;
+        }
       }
 
       .ink-print-document h1 {
-        margin: 0 0 6px !important;
-        color: #172033 !important;
-        font-size: 22px !important;
-        font-weight: 700 !important;
+        margin: 0 0 6px;
+        color: #172033;
+        font-size: 22px;
+        font-weight: 700;
       }
 
       .ink-print-document h2 {
-        margin: 20px 0 10px !important;
-        color: #172033 !important;
-        font-size: 15px !important;
-        font-weight: 700 !important;
+        margin: 20px 0 10px;
+        color: #172033;
+        font-size: 15px;
+        font-weight: 700;
       }
 
       .ink-print-document h3 {
-        margin: 14px 0 8px !important;
-        color: #172033 !important;
-        font-size: 13px !important;
-        font-weight: 700 !important;
+        margin: 14px 0 8px;
+        color: #172033;
+        font-size: 13px;
+        font-weight: 700;
       }
 
       .ink-print-document p {
-        margin: 4px 0 10px !important;
-        color: #475569 !important;
+        margin: 4px 0 10px;
+        color: #475569;
       }
 
       .ink-print-document .print-summary {
-        display: grid !important;
-        grid-template-columns: repeat(4, 1fr) !important;
-        gap: 8px !important;
-        margin: 16px 0 !important;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+        margin: 16px 0;
       }
 
       .ink-print-document .print-summary > div {
-        padding: 10px !important;
-        border: 1px solid #d8dee8 !important;
-        border-radius: 5px !important;
-        background: #f5f7fa !important;
+        padding: 10px;
+        border: 1px solid #d8dee8;
+        border-radius: 5px;
+        background: #f5f7fa;
       }
 
       .ink-print-document .print-summary span {
-        display: block !important;
-        margin-bottom: 4px !important;
-        color: #475569 !important;
+        display: block;
+        margin-bottom: 4px;
+        color: #475569;
       }
 
       .ink-print-document .print-summary strong {
-        display: block !important;
-        color: #172033 !important;
-        font-size: 15px !important;
+        display: block;
+        color: #172033;
+        font-size: 15px;
       }
 
       .ink-print-document table {
-        width: 100% !important;
-        margin: 8px 0 16px !important;
-        border-collapse: collapse !important;
-        border-spacing: 0 !important;
-        background: #ffffff !important;
-        color: #172033 !important;
-        font-size: 9px !important;
+        width: 100%;
+        margin: 8px 0 16px;
+        border-collapse: collapse;
+        border-spacing: 0;
+        background: #ffffff;
+        color: #172033;
+        font-size: 9px;
       }
 
       .ink-print-document th,
       .ink-print-document td {
-        padding: 6px 5px !important;
-        border: 1px solid #cbd5e1 !important;
-        background: #ffffff !important;
-        color: #172033 !important;
-        text-align: center !important;
-        vertical-align: middle !important;
+        padding: 6px 5px;
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #172033;
+        text-align: center;
+        vertical-align: middle;
       }
 
       .ink-print-document th {
-        background: #e8eef6 !important;
-        color: #172033 !important;
-        font-weight: 700 !important;
+        background: #e8eef6;
+        color: #172033;
+        font-weight: 700;
       }
 
       .ink-print-document td.text-left {
-        text-align: left !important;
+        text-align: left;
       }
 
       .ink-print-document td.text-right {
-        text-align: right !important;
+        text-align: right;
+        white-space: nowrap;
       }
 
       .ink-print-document tr.total td {
-        background: #eef2f7 !important;
-        color: #172033 !important;
-        font-weight: 700 !important;
+        background: #eef2f7;
+        color: #172033;
+        font-weight: 700;
       }
 
       .ink-print-document .print-section,
       .ink-print-document .print-stage {
-        margin-bottom: 18px !important;
-        background: #ffffff !important;
-        color: #172033 !important;
+        margin-bottom: 18px;
+        background: #ffffff;
+        color: #172033;
       }
 
       .ink-print-document .print-page-break {
-        break-before: page !important;
-        page-break-before: always !important;
+        break-before: page;
+        page-break-before: always;
       }
 
       .ink-print-document .print-subheading {
-        margin-top: 18px !important;
+        margin-top: 18px;
       }
 
       @media print {
         html,
         body.ink-print-document {
-          background: #ffffff !important;
-          color: #172033 !important;
+          padding: 0;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+
+        thead {
+          display: table-header-group;
+        }
+
+        tr,
+        .print-stage,
+        .print-summary {
+          break-inside: avoid;
+          page-break-inside: avoid;
+        }
+
+        h2,
+        h3 {
+          break-after: avoid;
+          page-break-after: avoid;
         }
       }
     `;
@@ -750,7 +753,7 @@
     printWindow.document.close();
     printWindow.focus();
 
-    onProgress?.("Laporan siap dicetak.");
+    onProgress?.("Laporan siap dicetak (tekan Ctrl + P untuk simpan PDF).");
 
     return true;
   }
@@ -782,6 +785,11 @@
       );
 
       return true;
+    } catch (error) {
+      if (options.printWindow && !options.printWindow.closed) {
+        options.printWindow.close();
+      }
+      throw error;
     } finally {
       state.loading = false;
     }
