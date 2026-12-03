@@ -988,25 +988,6 @@
       `;
     }).join("");
 
-      return `
-        <div class="flex-between">
-
-          ${identity}
-
-          <button
-            type="button"
-            class="inventory-refresh-icon"
-            data-eval-detail="${resultIndex}"
-            aria-label="Detail evaluasi">
-
-            ${window.TechOpsIcons.render("detail")}
-
-          </button>
-
-        </div>
-      `;
-    }).join("");
-
     target.innerHTML = `
       ${
         cards ||
