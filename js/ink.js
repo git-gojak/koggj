@@ -352,7 +352,7 @@
     }).format(new Date());
 
     // Gunakan stylesheet aplikasi yang sudah tersedia.
-    const printCss = new URL("css/components.css", window.location.href).href;
+    //const printCss = new URL("css/components.css", window.location.href).href;
 
     return `
       <!DOCTYPE html>
@@ -487,6 +487,7 @@
     const filename = `Pengajuan_Tinta_${datePart}.pdf`;
 
   
+
 const pdfWorker = window.html2pdf()
   .set({
     margin: [12, 12, 12, 12],
@@ -499,9 +500,33 @@ const pdfWorker = window.html2pdf()
       scale: 2,
       useCORS: true,
       backgroundColor: "#ffffff",
-      logging: true,
+      logging: false,
       windowWidth: 850,
-      imageTimeout: 15000
+      imageTimeout: 15000,
+
+      // Hilangkan CSS image yang tidak didukung html2canvas.
+      // Warna latar tetap dipertahankan.
+      onclone: (clonedDocument) => {
+        clonedDocument.querySelectorAll("*").forEach(element => {
+          element.style.setProperty(
+            "background-image",
+            "none",
+            "important"
+          );
+
+          element.style.setProperty(
+            "list-style-image",
+            "none",
+            "important"
+          );
+
+          element.style.setProperty(
+            "border-image-source",
+            "none",
+            "important"
+          );
+        });
+      }
     },
     jsPDF: {
       unit: "mm",
@@ -514,7 +539,10 @@ const pdfWorker = window.html2pdf()
   })
   .from(printBody);
 
-console.log("[PDF] Tahap canvas");
+await pdfWorker.toCanvas();
+await pdfWorker.toPdf();
+await pdfWorker.save();
+
 const canvas = await html2canvas(printBody);
 console.log("Canvas berhasil:", canvas.width, canvas.height);
 
