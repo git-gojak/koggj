@@ -647,29 +647,65 @@ async function exportPDF(data, onProgress) {
           logging: false,
           windowWidth: 850,
           imageTimeout: 15000,
-          onclone: (clonedDocument) => {
-            const style = clonedDocument.createElement("style");
-            style.textContent = printCSS;
-            clonedDocument.head.appendChild(style);
+        
+onclone: (clonedDocument) => {
+  const style = clonedDocument.createElement("style");
 
-            const clonedBody = clonedDocument.querySelector(
-              ".ink-print-document"
-            );
+  style.textContent = `
+    html,
+    body {
+      background: #ffffff !important;
+      background-image: none !important;
+      color: #172033 !important;
+    }
 
-            if (clonedBody) {
-              clonedBody.style.setProperty(
-                "background",
-                "#ffffff",
-                "important"
-              );
-              clonedBody.style.setProperty(
-                "color",
-                "#172033",
-                "important"
-              );
-            }
-          }
-        },
+    *,
+    *::before,
+    *::after {
+      background-image: none !important;
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+  `;
+
+  clonedDocument.head.appendChild(style);
+
+  clonedDocument.documentElement.style.setProperty(
+    "background",
+    "#ffffff",
+    "important"
+  );
+
+  clonedDocument.body.style.setProperty(
+    "background",
+    "#ffffff",
+    "important"
+  );
+
+  clonedDocument.body.style.setProperty(
+    "background-image",
+    "none",
+    "important"
+  );
+
+  clonedDocument.querySelectorAll("*").forEach(element => {
+    element.style.setProperty("background-image", "none", "important");
+    element.style.setProperty("background-color", "transparent", "important");
+    element.style.setProperty("box-shadow", "none", "important");
+  });
+
+  const printBody = clonedDocument.querySelector(".ink-print-document");
+
+  if (printBody) {
+    printBody.style.setProperty(
+      "background-color",
+      "#ffffff",
+      "important"
+    );
+  }
+} // penutup fungsi onclone
+}, // penutup objek html2canvas
+
         jsPDF: {
           unit: "mm",
           format: "a4",
