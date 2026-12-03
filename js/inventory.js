@@ -375,16 +375,7 @@
           ${inventoryIcon("pdf")}
           PDF
         </button>
-      
-        <button
-          class="inventory-button inventory-primary"
-          type="button"
-          data-ink-export="excel"
-          data-admin-action
-          ${isAdmin() ? "" : "hidden"}>
-          ${inventoryIcon("file-spreadsheet")}
-          Excel
-        </button>
+
       ` : ""}
           <button
             class="inventory-button inventory-primary"
@@ -1125,26 +1116,46 @@
     }
   }
 
-  async function startInkExport() {
-    if (!isAdmin()) {
-      alert("Fitur ini hanya dapat digunakan Admin.");
-      return;
-    }
-
-    const engine = window.TechOpsInkExport;
-
-    if (!engine || typeof engine.run !== "function") {
-      alert("Mesin ekspor PDF belum tersedia. Muat ulang aplikasi.");
-      return;
-    }
-
-    try {
-      await engine.run();
-    } catch (error) {
-      console.error("Pengajuan Tinta PDF gagal:", error);
-      alert(error.message || "Gagal memproses Pengajuan Tinta.");
-    }
+ 
+async function startInkExport() {
+  if (!isAdmin()) {
+    alert("Fitur ini hanya dapat digunakan Admin.");
+    return;
   }
+
+  const engine = window.TechOpsInkExport;
+
+  if (!engine || typeof engine.run !== "function") {
+    alert("Mesin ekspor PDF belum tersedia.");
+    return;
+  }
+
+  // Buka tab saat klik berlangsung agar tidak diblokir browser.
+  const printWindow = window.open("about:blank", "_blank");
+
+  if (!printWindow) {
+    alert("Tab baru diblokir browser. Izinkan pop-up untuk situs ini.");
+    return;
+  }
+
+  try {
+    printWindow.document.write(
+      "<!DOCTYPE html><html><body>Menyiapkan laporan Pengajuan Tinta...</body></html>"
+    );
+
+    await engine.run({ printWindow });
+
+  } catch (error) {
+    console.error("Pengajuan Tinta PDF gagal:", error);
+
+    if (!printWindow.closed) {
+      printWindow.close();
+    }
+
+    alert(error.message || "Gagal menyiapkan laporan.");
+  }
+}
+
 
   // =======================================================
   // EVENT KLIK
