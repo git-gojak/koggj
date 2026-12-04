@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gojak-techops-ui-v10-inventory-evaluation";
+const CACHE_NAME = "gojak-techops-ui-v11-inventory-qr";
 
 const APP_FILES = [
   "./",
@@ -21,7 +21,7 @@ const APP_FILES = [
   "./js/icons.js",
   "./js/dashboard.js",
   "./js/inventory.js",
-  "./js/qr-generator.js",
+  "./js/inventory-qr.js",
   "./js/maintenance.js",
   "./js/hardware.js",
   "./js/ink.js",
