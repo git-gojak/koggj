@@ -348,28 +348,7 @@
         </p>
       `)}
 
-          ${guideItem(12, "QR Generator", "qr-generator", `
-            <p>
-              QR Generator digunakan oleh Admin untuk membuat
-              kode QR perangkat dan menyiapkan PDF stiker.
-            </p>
-
-            <ol>
-              <li>Login sebagai Admin.</li>
-              <li>Buka menu QR Generator.</li>
-              <li>Pilih perangkat yang akan dibuatkan QR.</li>
-              <li>Periksa data perangkat yang dipilih.</li>
-              <li>Jalankan proses pembuatan QR.</li>
-              <li>Unduh PDF stiker QR yang dihasilkan.</li>
-            </ol>
-
-            <p>
-              Pastikan kode QR yang dicetak sesuai dengan
-              perangkat yang akan diberi label.
-            </p>
-          `)}
-
-          ${guideItem(13, "Hardware Scanner", "cpu", `
+          ${guideItem(12, "Hardware Scanner", "cpu", `
             <p>
               Hardware Scanner digunakan Admin untuk membaca
               spesifikasi komputer melalui komputer yang dipindai.
@@ -392,7 +371,7 @@
             </p>
           `)}
 
-          ${guideItem(14, "Evaluasi Perangkat", "evaluasi", `
+          ${guideItem(13, "Evaluasi Perangkat", "evaluasi", `
             <p>
               Evaluasi Perangkat digunakan untuk melihat analisis
               kondisi dan kelayakan komputer maupun printer.
