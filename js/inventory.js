@@ -82,9 +82,13 @@
     },
     pageSize: 10,
     busy: false,
-    requestId: {
+      requestId: {
       computers: 0,
       printers: 0
+    },
+    selectedQR: {
+      computers: new Set(),
+      printers: new Set()
     },
     lastUpdated: {
       computers: null,
@@ -123,7 +127,7 @@
     }
 
     match = text.match(
-      /^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/
+      /^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/
     );
 
     if (match) {
@@ -351,31 +355,50 @@
 
     section.innerHTML = `
       <div class="inventory-page">
-
         <div class="inventory-heading">
-        ${type === "computers" ? `
+          ${type === "computers" ? `
+            <button
+              class="inventory-button"
+              type="button"
+              data-hardware-scan
+              data-admin-action
+              ${isAdmin() ? "" : "hidden"}>
+              ${inventoryIcon("scan")}
+              Scan Spesifikasi
+            </button>
+          ` : ""}
+
+          ${type === "printers" ? `
+            <button
+              class="inventory-button"
+              type="button"
+              data-ink-export="pdf"
+              data-admin-action
+              ${isAdmin() ? "" : "hidden"}>
+              ${inventoryIcon("pdf")}
+              PDF
+            </button>
+          ` : ""}
+
           <button
             class="inventory-button"
             type="button"
-            data-hardware-scan
+            data-qr-select-page="${type}"
             data-admin-action
             ${isAdmin() ? "" : "hidden"}>
-            ${inventoryIcon("scan")}
-            Scan Spesifikasi
+            Pilih Halaman Ini
           </button>
-        ` : ""}
-        ${type === "printers" ? `
-        <button
-          class="inventory-button"
-          type="button"
-          data-ink-export="pdf"
-          data-admin-action
-          ${isAdmin() ? "" : "hidden"}>
-          ${inventoryIcon("pdf")}
-          PDF
-        </button>
 
-      ` : ""}
+          <button
+            class="inventory-button"
+            type="button"
+            data-qr-generate="${type}"
+            data-admin-action
+            ${isAdmin() ? "" : "hidden"}>
+            ${inventoryIcon("pdf")}
+            Buat QR
+          </button>
+
           <button
             class="inventory-button inventory-primary"
             type="button"
@@ -386,6 +409,7 @@
             Tambah ${type === "computers" ? "Komputer" : "Printer"}
           </button>
         </div>
+       
 
         <div class="inventory-toolbar">
           <input
@@ -427,7 +451,7 @@
             <thead>
               <tr>
                 <th>No.</th>
-
+                <th>QR</th>
                 ${config.columns.map(([key, label]) => `
                   <th
                     data-sort-type="${type}"
@@ -448,7 +472,7 @@
 
             <tbody id="${type}TableBody">
               <tr>
-                <td colspan="${config.columns.length + 3}">
+                <td colspan="${config.columns.length + 4}">
                   Memuat data...
                 </td>
               </tr>
@@ -539,7 +563,7 @@
     if (!state[type].length && body) {
       body.innerHTML = `
         <tr>
-          <td colspan="10">Memuat data...</td>
+          <td colspan="${CONFIG[type].columns.length + 4}">Memuat data...</td>
         </tr>
       `;
     }
@@ -561,8 +585,8 @@
       ? rows
       : [];
     
+    state.selectedQR[type].clear();
     state.lastUpdated[type] = new Date();
-    
     drawTable(type);
 
       const currentStatus = $(`#${type}LoadStatus`);
@@ -579,7 +603,7 @@
       if (!state[type].length && body) {
         body.innerHTML = `
           <tr>
-            <td colspan="10">
+            <td colspan="${CONFIG[type].columns.length + 4}">
               ${escape(error.message)}
             </td>
           </tr>
@@ -674,7 +698,7 @@
     if (!displayed.length) {
       body.innerHTML = `
         <tr>
-          <td colspan="${config.columns.length + 3}">
+          <td colspan="${CONFIG[type].columns.length + 4}">
             Tidak ada data yang sesuai.
           </td>
         </tr>
@@ -690,6 +714,16 @@
         return `
           <tr>
             <td>${start + index + 1}</td>
+              <td>
+              ${isAdmin() ? `
+                <input
+                  type="checkbox"
+                  data-qr-select="${type}"
+                  data-index="${rowIndex}"
+                  aria-label="Pilih perangkat untuk QR"
+                  ${state.selectedQR[type].has(rowIndex) ? "checked" : ""}>
+              ` : ""}
+            </td>
 
             ${config.columns.map(([key]) => `
               <td>${escape(getValue(type, row, key))}</td>
@@ -1167,7 +1201,102 @@ async function startInkExport() {
   }
 }
 
+  // =======================================================
+  // INVENTORY QR
+  // =======================================================
 
+  function getSelectedQRRows(type) {
+    return Array.from(state.selectedQR[type])
+      .sort((a, b) => a - b)
+      .map(index => getRows(type)[index])
+      .filter(Boolean);
+  }
+
+  function selectCurrentQRPage(type) {
+    if (!isAdmin()) return;
+
+    const body = $(`#${type}TableBody`);
+
+    if (!body) return;
+
+    body.querySelectorAll("[data-qr-select]").forEach(
+      checkbox => {
+        const index = Number(checkbox.dataset.index);
+
+        state.selectedQR[type].add(index);
+      }
+    );
+
+    drawTable(type);
+  }
+
+  async function startInventoryQR(type) {
+    if (!isAdmin()) {
+      alert("Fitur ini hanya dapat digunakan Admin.");
+      return;
+    }
+
+    const engine = window.TechOpsInventoryQR;
+
+    if (!engine || typeof engine.generate !== "function") {
+      alert("Mesin QR belum tersedia. Periksa pemuatan inventory-qr.js.");
+      return;
+    }
+
+    const selectedRows = getSelectedQRRows(type);
+
+    if (!selectedRows.length) {
+      alert("Pilih minimal satu perangkat terlebih dahulu.");
+      return;
+    }
+
+    try {
+      const result = await engine.generate(
+        type,
+        selectedRows
+      );
+
+      alert(
+        `PDF berhasil dibuat.\n\n` +
+        `File: ${result.filename}\n` +
+        `Jumlah stiker: ${result.count}\n` +
+        `Jumlah halaman: ${result.pages}`
+      );
+
+    } catch (error) {
+      console.error("Pembuatan QR gagal:", error);
+
+      alert(
+        error.message || "Gagal membuat PDF QR."
+      );
+    }
+  }
+
+  // =======================================================
+  // PILIHAN CHECKBOX QR
+  // =======================================================
+
+  document.addEventListener("change", event => {
+    const checkbox = event.target.closest(
+      "[data-qr-select]"
+    );
+
+    if (!checkbox) return;
+
+    if (!isAdmin()) {
+      checkbox.checked = false;
+      return;
+    }
+
+    const type = checkbox.dataset.qrSelect;
+    const index = Number(checkbox.dataset.index);
+
+    if (checkbox.checked) {
+      state.selectedQR[type].add(index);
+    } else {
+      state.selectedQR[type].delete(index);
+    }
+  });
   // =======================================================
   // EVENT KLIK
   // =======================================================
@@ -1189,10 +1318,25 @@ async function startInkExport() {
     const button = event.target.closest("button");
 
     if (!button) return;
-if (button.dataset.inkExport === "pdf") {
-  startInkExport();
-  return;
-}
+        if (button.dataset.qrSelectPage) {
+      selectCurrentQRPage(
+        button.dataset.qrSelectPage
+      );
+
+      return;
+    }
+
+    if (button.dataset.qrGenerate) {
+      startInventoryQR(
+        button.dataset.qrGenerate
+      );
+
+      return;
+    }
+    if (button.dataset.inkExport === "pdf") {
+      startInkExport();
+      return;
+    }
 
     const type =
       button.dataset.add ||
@@ -1334,7 +1478,7 @@ if (button.dataset.inkExport === "pdf") {
   function refreshAdminButtons() {
     document
       .querySelectorAll(
-        "[data-add], [data-hardware-scan], [data-ink-export]"
+        "[data-add], [data-hardware-scan], [data-ink-export], [data-qr-generate], [data-qr-select-page]"
       )
       .forEach(button => {
         button.hidden = !isAdmin();
@@ -1344,16 +1488,19 @@ if (button.dataset.inkExport === "pdf") {
   // =======================================================
   // AKSES DATA UNTUK HARDWARE SCANNER
   // =======================================================
-  
-  window.TechOpsInventory = {
-    getComputers() {
-      return state.computers;
-    },
-  
-    refreshComputers() {
-      return load("computers");
-    }
-  };
+      window.TechOpsInventory = {
+        getComputers() {
+          return state.computers;
+        },
+
+        getPrinters() {
+          return state.printers;
+        },
+
+        refreshComputers() {
+          return load("computers");
+        }
+      };
   // =======================================================
   // INISIALISASI
   // =======================================================
@@ -1397,6 +1544,12 @@ if (button.dataset.inkExport === "pdf") {
 
         state.computers = [];
         state.printers = [];
+
+        state.selectedQR.computers.clear();
+        state.selectedQR.printers.clear();
+
+        state.lastUpdated.computers = null;
+        state.lastUpdated.printers = null;
 
         refreshAdminButtons();
 
