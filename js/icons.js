@@ -18,7 +18,6 @@
     ink: "droplet",
     tinta: "droplet",
     "ink-request": "droplet",
-    "qr-generator": "qr-code",
     "qr-scanner": "qr-code",
     "qr-code": "qr-code",
     evaluasi: "chart",
