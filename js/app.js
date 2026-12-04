@@ -14,10 +14,7 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Printer",
       subtitle: "Inventaris perangkat printer"
     },
-    "qr-generator": {
-      title: "QR Generator",
-      subtitle: "Pilih perangkat dan buat PDF stiker QR"
-    },
+
     maintenance: {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
@@ -28,7 +25,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   };
 
-  const ADMIN_ONLY_PAGES = new Set(["qr-generator"]);
+  const ADMIN_ONLY_PAGES = new Set();
   const navButtons = document.querySelectorAll("[data-page]");
   const sections = document.querySelectorAll(".page-section");
 
