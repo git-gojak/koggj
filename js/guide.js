@@ -1,11 +1,9 @@
-
 /* =========================================================
    GOJAK TECHOPS — PANDUAN
    File: js/guide.js
 
    - 10 label panduan lama dipertahankan persis
    - Ikon diperbarui menggunakan TechOpsIcons
-   - 4 panduan menu baru ditambahkan
    - Menggunakan CSS yang sudah tersedia
    - Tidak menambahkan library atau file CSS baru
    ========================================================= */
@@ -134,6 +132,17 @@
               <li>Gunakan navigasi halaman untuk data berikutnya.</li>
             </ol>
 
+            <p><strong>Membuat QR Inventaris (Admin):</strong></p>
+
+            <ol>
+              <li>Login sebagai Admin.</li>
+              <li>Pilih komputer menggunakan kotak centang pada tabel.</li>
+              <li>Gunakan pilihan Pilih Halaman Ini jika ingin memilih seluruh komputer pada halaman.</li>
+              <li>Tekan tombol Buat QR.</li>
+              <li>Tunggu proses pembuatan QR selesai.</li>
+              <li>File PDF QR akan dihasilkan untuk dicetak.</li>
+            </ol>
+
           `)}
 
           ${guideItem(3, "Printer", "printer", `
@@ -156,6 +165,17 @@
               <li>Cari printer melalui kolom pencarian.</li>
               <li>Gunakan judul kolom untuk mengurutkan data.</li>
               <li>Buka Detail untuk melihat informasi printer.</li>
+            </ol>
+
+            <p><strong>Membuat QR Inventaris (Admin):</strong></p>
+
+            <ol>
+              <li>Login sebagai Admin.</li>
+              <li>Pilih printer menggunakan kotak centang pada tabel.</li>
+              <li>Gunakan pilihan Pilih Halaman Ini jika ingin memilih seluruh printer pada halaman.</li>
+              <li>Tekan tombol Buat QR.</li>
+              <li>Tunggu proses pembuatan QR selesai.</li>
+              <li>File PDF QR akan dihasilkan untuk dicetak.</li>
             </ol>
 
           `)}
@@ -332,20 +352,15 @@
           Fitur ini digunakan untuk menghitung kebutuhan tinta
           printer dan menyusun rencana pembelian.
         </p>
-      
+
         <ol>
           <li>Login sebagai Admin.</li>
           <li>Buka menu Printer.</li>
-          <li>Tekan tombol PDF atau Excel.</li>
+          <li>Tekan tombol PDF .</li>
           <li>Tunggu dialog proses menyelesaikan perhitungan.</li>
           <li>Periksa hasil dokumen atau unduhan.</li>
         </ol>
-      
-        <p>
-          File Excel berisi tiga sheet, sedangkan PDF menggunakan
-          format A4 Portrait. Printer berstatus Arsip tidak
-          dihitung dalam perencanaan kebutuhan tinta.
-        </p>
+
       `)}
 
           ${guideItem(12, "Hardware Scanner", "cpu", `
@@ -363,12 +378,6 @@
               <li>Periksa ringkasan perubahan yang ditemukan.</li>
               <li>Simpan hasil pemindaian setelah data diperiksa.</li>
             </ol>
-
-            <p>
-              Pastikan komputer yang dipindai dapat dijangkau
-              melalui jaringan dan layanan Hardware Scanner
-              sedang berjalan.
-            </p>
           `)}
 
           ${guideItem(13, "Evaluasi Perangkat", "evaluasi", `
@@ -385,11 +394,6 @@
               <li>Admin dapat melihat riwayat Maintenance pada bagian evaluasi.</li>
             </ol>
 
-            <p>
-              Evaluasi komputer menggunakan informasi inventaris
-              dan spesifikasi. Evaluasi printer mempertimbangkan
-              usia FTP dan riwayat perbaikan.
-            </p>
           `)}
 
         </div>
