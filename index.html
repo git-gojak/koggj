@@ -69,21 +69,6 @@
     <span>Printer</span>
   </button>
 
-  <!-- QR GENERATOR - ADMIN -->
-  <button
-    class="nav-item"
-    data-page="qr-generator"
-    data-admin-only
-    hidden
-    type="button">
-    <span class="nav-icon">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <use href="./icons/ui.svg#qr-code"></use>
-      </svg>
-    </span>
-    <span>QR Generator</span>
-  </button>
-
   <button class="nav-item" data-page="maintenance" type="button">
     <span class="nav-icon">
       <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -307,15 +292,6 @@
 
       </section>
 
-      <!-- QR GENERATOR -->
-      <section class="page-section" id="page-qr-generator">
-        <div id="qrGeneratorRoot">
-          <div class="maintenance-loading">
-            Halaman QR Generator siap dimuat.
-          </div>
-        </div>
-      </section>
-
       <!-- MAINTENANCE -->
       <section class="page-section" id="page-maintenance">
         <div id="maintenanceRoot">
@@ -501,8 +477,6 @@
 <script src="js/inventory-qr.js"></script>
 <script src="js/eval-standard.js"></script>
 <script src="js/eval.js"></script>
-<!-- QR GENERATOR -->
-<script src="js/qr-generator.js"></script>
 <!-- QR SCANNER -->
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <!-- MAINTENANCE -->
