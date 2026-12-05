@@ -14,7 +14,8 @@
   const avatar = $("#profileButton");
   const modal = $("#loginModal");
   const loginForm = $("#loginForm");
-  const pinInput = $("#adminPin");
+  const emailInput = $("#adminEmail");
+  const passwordInput = $("#adminPassword");
   const loginButton = $("#loginButton");
   const loginError = $("#loginError");
 
@@ -22,11 +23,14 @@
     !avatar ||
     !modal ||
     !loginForm ||
-    !pinInput ||
+    !emailInput ||
+    !passwordInput ||
     !loginButton ||
     !window.TechOpsAPI
   ) {
-    console.error("Auth gagal diinisialisasi: elemen atau API tidak ditemukan.");
+    console.error(
+      "Auth gagal diinisialisasi: elemen atau API tidak ditemukan."
+    );
     return;
   }
 
@@ -48,7 +52,7 @@
     const name = String(
       user?.nama ||
       user?.name ||
-      user?.username ||
+      user?.email ||
       "Admin"
     ).trim();
 
@@ -98,20 +102,14 @@
       ? "Profil Admin"
       : "Login Admin";
 
-    avatar.setAttribute(
-      "aria-label",
-      avatar.title
-    );
-
-    avatar.setAttribute(
-      "aria-expanded",
-      "false"
-    );
+    avatar.setAttribute("aria-label", avatar.title);
+    avatar.setAttribute("aria-expanded", "false");
   }
 
   function setAuthenticated(authenticated, user = null) {
-    state.authenticated = authenticated;
-    state.user = authenticated
+    state.authenticated = !!authenticated;
+
+    state.user = state.authenticated
       ? (user || state.user || {
           nama: "Admin",
           role: "Admin"
@@ -120,7 +118,7 @@
 
     updateAvatar();
 
-    if (!authenticated) {
+    if (!state.authenticated) {
       closeDynamicModal();
       closeLogin();
     }
@@ -134,7 +132,7 @@
 
   function closeLogin() {
     modal.classList.remove("open");
-    pinInput.value = "";
+    passwordInput.value = "";
     setLoginError("");
   }
 
@@ -146,7 +144,7 @@
 
     setLoginError("");
     modal.classList.add("open");
-    pinInput.focus();
+    emailInput.focus();
   }
 
   // =====================================================
@@ -155,7 +153,9 @@
 
   function closeDynamicModal() {
     document.querySelectorAll(
-      "#techOpsProfileMenu, #techOpsProfileModal, #techOpsChangePinModal"
+      "#techOpsProfileModal, " +
+      "#techOpsProfileMenu, " +
+      "#techOpsChangePasswordModal"
     ).forEach(element => element.remove());
   }
 
@@ -166,9 +166,8 @@
 
     const fields = [
       ["Nama", user.nama || user.name],
-      ["Username", user.username || user.userName],
       ["Email", user.email],
-      ["Role", user.role || "Admin"]
+      ["Role", user.role]
     ].filter(([, value]) => value);
 
     const overlay = document.createElement("div");
@@ -180,7 +179,9 @@
         <button class="modal-close" type="button"
           aria-label="Tutup">×</button>
 
-        <div class="modal-logo">${escapeHTML(initials(user))}</div>
+        <div class="modal-logo">
+          ${escapeHTML(initials(user))}
+        </div>
 
         <h2>Profil Admin</h2>
 
@@ -237,8 +238,8 @@
           Profil Admin
         </button>
 
-        <button class="profile-action" data-action="pin">
-          Ganti PIN
+        <button class="profile-action" data-action="password">
+          Ganti Password
         </button>
 
         <button class="profile-action danger" data-action="logout">
@@ -251,16 +252,17 @@
 
     avatar.setAttribute("aria-expanded", "true");
 
+    function closeMenu() {
+      overlay.remove();
+      avatar.setAttribute("aria-expanded", "false");
+    }
+
     overlay.querySelector(".modal-close")
-      .addEventListener("click", () => {
-        overlay.remove();
-        avatar.setAttribute("aria-expanded", "false");
-      });
+      .addEventListener("click", closeMenu);
 
     overlay.addEventListener("click", event => {
       if (event.target === overlay) {
-        overlay.remove();
-        avatar.setAttribute("aria-expanded", "false");
+        closeMenu();
       }
     });
 
@@ -269,26 +271,25 @@
         button.addEventListener("click", () => {
           const action = button.dataset.action;
 
-          overlay.remove();
-          avatar.setAttribute("aria-expanded", "false");
+          closeMenu();
 
           if (action === "profile") showProfile();
-          if (action === "pin") showChangePin();
+          if (action === "password") showChangePassword();
           if (action === "logout") logout();
         });
       });
   }
 
   // =====================================================
-  // GANTI PIN
+  // GANTI PASSWORD
   // =====================================================
 
-  function showChangePin() {
+  function showChangePassword() {
     closeDynamicModal();
 
     const overlay = document.createElement("div");
     overlay.className = "modal-overlay open";
-    overlay.id = "techOpsChangePinModal";
+    overlay.id = "techOpsChangePasswordModal";
 
     overlay.innerHTML = `
       <section class="modal-card">
@@ -297,37 +298,53 @@
 
         <div class="modal-logo">GT</div>
 
-        <h2>Ganti PIN Admin</h2>
+        <h2>Ganti Password</h2>
 
         <p class="modal-description">
-          Masukkan PIN lama dan PIN baru.
+          Masukkan password lama dan password baru.
         </p>
 
-        <form id="changePinForm">
-          <label for="oldPin">PIN Lama</label>
-          <input id="oldPin" type="password"
-            inputmode="numeric" maxlength="6"
-            pattern="[0-9]{6}" autocomplete="current-password"
+        <form id="changePasswordForm">
+
+          <label for="oldPassword">Password Lama</label>
+          <input
+            id="oldPassword"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Masukkan password lama"
             required>
 
-          <label for="newPin">PIN Baru</label>
-          <input id="newPin" type="password"
-            inputmode="numeric" maxlength="6"
-            pattern="[0-9]{6}" autocomplete="new-password"
+          <label for="newPassword">Password Baru</label>
+          <input
+            id="newPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            placeholder="Minimal 8 karakter"
             required>
 
-          <label for="confirmPin">Konfirmasi PIN Baru</label>
-          <input id="confirmPin" type="password"
-            inputmode="numeric" maxlength="6"
-            pattern="[0-9]{6}" autocomplete="new-password"
+          <label for="confirmPassword">
+            Konfirmasi Password Baru
+          </label>
+          <input
+            id="confirmPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            placeholder="Ulangi password baru"
             required>
 
-          <p id="changePinError" class="auth-error"
-            role="alert" aria-live="polite"></p>
+          <p
+            id="changePasswordError"
+            class="auth-error"
+            role="alert"
+            aria-live="polite">
+          </p>
 
           <button class="primary-button" type="submit">
-            Simpan PIN Baru
+            Simpan Password
           </button>
+
         </form>
       </section>
     `;
@@ -343,35 +360,40 @@
       }
     });
 
-    $("#changePinForm", overlay)
-      .addEventListener("submit", handleChangePin);
+    $("#changePasswordForm", overlay)
+      .addEventListener("submit", handleChangePassword);
   }
 
-  async function handleChangePin(event) {
+  async function handleChangePassword(event) {
     event.preventDefault();
 
     const form = event.currentTarget;
-    const oldPin = $("#oldPin", form).value;
-    const newPin = $("#newPin", form).value;
-    const confirmPin = $("#confirmPin", form).value;
-    const error = $("#changePinError", form);
+
+    const oldPassword = $("#oldPassword", form).value;
+    const newPassword = $("#newPassword", form).value;
+    const confirmPassword = $("#confirmPassword", form).value;
+
+    const error = $("#changePasswordError", form);
     const button = form.querySelector('[type="submit"]');
 
-    if (
-      !/^[0-9]{6}$/.test(oldPin) ||
-      !/^[0-9]{6}$/.test(newPin)
-    ) {
-      error.textContent = "PIN harus terdiri dari 6 digit angka.";
+    if (!oldPassword || !newPassword) {
+      error.textContent = "Semua kolom password wajib diisi.";
       return;
     }
 
-    if (newPin !== confirmPin) {
-      error.textContent = "Konfirmasi PIN tidak cocok.";
+    if (newPassword.length < 8) {
+      error.textContent = "Password baru minimal 8 karakter.";
       return;
     }
 
-    if (oldPin === newPin) {
-      error.textContent = "PIN baru harus berbeda dari PIN lama.";
+    if (newPassword !== confirmPassword) {
+      error.textContent = "Konfirmasi password tidak cocok.";
+      return;
+    }
+
+    if (oldPassword === newPassword) {
+      error.textContent =
+        "Password baru harus berbeda dari password lama.";
       return;
     }
 
@@ -379,17 +401,21 @@
     button.textContent = "Menyimpan...";
 
     try {
-      await TechOpsAPI.changePin(oldPin, newPin);
+      await TechOpsAPI.changePassword(
+        oldPassword,
+        newPassword
+      );
 
-      setAuthenticated(false);
       closeDynamicModal();
 
-      notify("PIN berhasil diganti. Silakan login kembali.");
+      notify("Password berhasil diganti.");
 
-    } catch (error) {
-      error.textContent = error.message || "Gagal mengganti PIN.";
+    } catch (err) {
+      error.textContent =
+        err.message || "Gagal mengganti password.";
+
       button.disabled = false;
-      button.textContent = "Simpan PIN Baru";
+      button.textContent = "Simpan Password";
     }
   }
 
@@ -400,40 +426,48 @@
   async function handleLogin(event) {
     event.preventDefault();
 
-    const pin = pinInput.value;
+    const email = emailInput.value.trim();
+    const password = passwordInput.value;
 
-    if (!/^[0-9]{6}$/.test(pin)) {
-      setLoginError("PIN harus terdiri dari 6 digit angka.");
-      pinInput.focus();
+    if (!email || !password) {
+      setLoginError("Email dan password wajib diisi.");
       return;
     }
 
     loginButton.disabled = true;
-    loginButton.textContent = "Memeriksa PIN...";
+    loginButton.textContent = "Memeriksa...";
     setLoginError("");
 
     try {
-      const result = await TechOpsAPI.login(pin);
+      const result = await TechOpsAPI.login(email, password);
 
-      if (!result?.success || !result.sessionId) {
-        throw new Error("Login Admin gagal.");
+      if (result?.success === false) {
+        throw new Error(result.message || "Login Admin gagal.");
       }
 
-      const user = result.user ||
-        TechOpsAPI.getUser() || {
+      const user =
+        result?.user ||
+        TechOpsAPI.getUser() ||
+        {
+          email: email,
           nama: "Admin",
           role: "Admin"
         };
+
+      if (user.role && user.role !== "Admin") {
+        await TechOpsAPI.logout();
+        throw new Error("Akun ini tidak memiliki akses Admin.");
+      }
 
       setAuthenticated(true, user);
       closeLogin();
 
       notify("Login Admin berhasil.");
 
-    } catch (error) {
-      setLoginError(error.message || "Login gagal.");
-      pinInput.value = "";
-      pinInput.focus();
+    } catch (err) {
+      setLoginError(err.message || "Login gagal.");
+      passwordInput.value = "";
+      passwordInput.focus();
 
     } finally {
       loginButton.disabled = false;
@@ -457,19 +491,19 @@
 
       notify("Logout berhasil.");
 
-    } catch (error) {
-      // API menghapus sesi lokal meskipun permintaan server gagal.
-      // Sinkronkan tampilan dengan status sesi lokal tersebut.
+    } catch (err) {
       if (!TechOpsAPI.isAuthenticated()) {
         setAuthenticated(false);
       }
 
-      notify("Logout tidak dapat dikonfirmasi ke server: " + error.message);
+      notify(
+        "Logout tidak dapat dikonfirmasi: " + err.message
+      );
     }
   }
 
   // =====================================================
-  // PEMULIHAN SESI SAAT HALAMAN DIBUKA
+  // PEMULIHAN SESI
   // =====================================================
 
   async function restoreSession() {
@@ -479,35 +513,16 @@
       if (valid === true) {
         setAuthenticated(
           true,
-          TechOpsAPI.getUser() || {
-            nama: "Admin",
-            role: "Admin"
-          }
+          TechOpsAPI.getUser()
         );
 
-      } else if (valid === null && TechOpsAPI.isAuthenticated()) {
-        // Gangguan jaringan: pertahankan sesi lokal.
-        // Backend tetap wajib memvalidasi setiap operasi Admin.
-        setAuthenticated(true, {
-          nama: "Admin",
-          role: "Admin"
-        });
-
       } else {
         setAuthenticated(false);
       }
 
-    } catch (error) {
-      console.warn("Pemulihan sesi Admin:", error);
-
-      if (TechOpsAPI.isAuthenticated()) {
-        setAuthenticated(true, {
-          nama: "Admin",
-          role: "Admin"
-        });
-      } else {
-        setAuthenticated(false);
-      }
+    } catch (err) {
+      console.warn("Pemulihan sesi Admin:", err);
+      setAuthenticated(false);
 
     } finally {
       state.checking = false;
@@ -535,24 +550,17 @@
     }
   });
 
-  // Satu-satunya handler Login: submit form.
   loginForm.addEventListener("submit", handleLogin);
 
   // =====================================================
-  // SINKRONISASI ANTAR-TAB
+  // SINKRONISASI STATUS AUTH
   // =====================================================
 
   TechOpsAPI.onAuthChange(auth => {
-    // Jangan memanggil validateSession() dari listener ini.
-    // validateSession() sendiri memicu notifyAuthChange().
-    // Memanggilnya kembali di sini akan membuat loop.
     if (auth.authenticated) {
       setAuthenticated(
         true,
-        auth.user || {
-          nama: "Admin",
-          role: "Admin"
-        }
+        auth.user || TechOpsAPI.getUser()
       );
     } else {
       setAuthenticated(false);
@@ -587,7 +595,10 @@
     logout: logout
   };
 
-  // Mulai pemulihan sesi setelah seluruh listener siap.
+  // =====================================================
+  // MULAI
+  // =====================================================
+
   restoreSession();
 
 })();
