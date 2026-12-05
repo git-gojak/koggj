@@ -6,7 +6,7 @@
     "https://bvqurazhycwgrskksipg.supabase.co";
 
   // Gunakan Publishable key, bukan service_role atau secret key.
-  onst SUPABASE_KEY = "sb_publishable_a7_jFxSVXRfo7ptQdi-SxQ_0XIwdpa9";
+  const SUPABASE_KEY = "sb_publishable_a7_jFxSVXRfo7ptQdi-SxQ_0XIwdpa9";
 
   if (!window.supabase?.createClient) {
     console.error("Supabase JS belum dimuat. Periksa index.html.");
