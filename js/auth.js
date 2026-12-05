@@ -212,6 +212,115 @@
     });
   }
 
+    // =====================================================
+  // TAMBAH ADMIN BARU
+  // =====================================================
+
+  function showCreateAdminUser() {
+    closeDynamicModal();
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay open";
+    overlay.id = "techOpsCreateAdminModal";
+
+    overlay.innerHTML = `
+      <section class="modal-card">
+        <button class="modal-close" type="button"
+          aria-label="Tutup">×</button>
+
+        <div class="modal-logo">GT</div>
+
+        <h2>Manajemen Pengguna</h2>
+
+        <p class="modal-description">
+          Tambahkan Admin baru. Undangan untuk membuat password
+          akan dikirim ke alamat email tersebut.
+        </p>
+
+        <form id="createAdminForm">
+
+          <label for="newAdminName">Nama Admin</label>
+          <input
+            id="newAdminName"
+            type="text"
+            placeholder="Masukkan nama Admin"
+            required>
+
+          <label for="newAdminEmail">Email Admin</label>
+          <input
+            id="newAdminEmail"
+            type="email"
+            placeholder="Masukkan email Admin"
+            required>
+
+          <p
+            id="createAdminError"
+            class="auth-error"
+            role="alert"
+            aria-live="polite">
+          </p>
+
+          <button class="primary-button" type="submit">
+            Kirim Undangan
+          </button>
+
+        </form>
+      </section>
+    `;
+
+    document.body.appendChild(overlay);
+
+    overlay.querySelector(".modal-close")
+      .addEventListener("click", () => overlay.remove());
+
+    overlay.addEventListener("click", event => {
+      if (event.target === overlay) {
+        overlay.remove();
+      }
+    });
+
+    $("#createAdminForm", overlay)
+      .addEventListener("submit", handleCreateAdmin);
+  }
+
+  async function handleCreateAdmin(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const nama = $("#newAdminName", form).value.trim();
+    const email = $("#newAdminEmail", form).value.trim();
+
+    const error = $("#createAdminError", form);
+    const button = form.querySelector('[type="submit"]');
+
+    if (!nama || !email) {
+      error.textContent = "Nama dan email wajib diisi.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Mengirim undangan...";
+
+    error.textContent = "";
+
+    try {
+      await TechOpsAPI.createAdminUser(nama, email);
+
+      closeDynamicModal();
+
+      notify(
+        "Undangan Admin berhasil dikirim ke " + email
+      );
+
+    } catch (err) {
+      error.textContent =
+        err.message || "Gagal mengirim undangan Admin.";
+
+      button.disabled = false;
+      button.textContent = "Kirim Undangan";
+    }
+  }
+
   function profileMenu() {
     closeDynamicModal();
 
@@ -240,6 +349,10 @@
 
         <button class="profile-action" data-action="password">
           Ganti Password
+        </button>
+
+        <button class="profile-action" data-action="admin-create">
+          Manajemen Pengguna
         </button>
 
         <button class="profile-action danger" data-action="logout">
@@ -275,6 +388,7 @@
 
           if (action === "profile") showProfile();
           if (action === "password") showChangePassword();
+          if (action === "admin-create") showCreateAdminUser();
           if (action === "logout") logout();
         });
       });
