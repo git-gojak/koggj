@@ -155,6 +155,7 @@
     document.querySelectorAll(
       "#techOpsProfileModal, " +
       "#techOpsProfileMenu, " +
+      "#techOpsCreateAdminModal, " +
       "#techOpsChangePasswordModal"
     ).forEach(element => element.remove());
   }
@@ -265,6 +266,36 @@
           </button>
 
         </form>
+                <hr>
+
+        <h3>Kirim Ulang Tautan Akses</h3>
+
+        <p class="modal-description">
+          Untuk Admin yang sudah terdaftar tetapi membutuhkan
+          tautan pengaturan password.
+        </p>
+
+        <form id="resendAdminForm">
+
+          <label for="resendAdminEmail">Email Admin</label>
+          <input
+            id="resendAdminEmail"
+            type="email"
+            placeholder="Masukkan email Admin"
+            required>
+
+          <p
+            id="resendAdminError"
+            class="auth-error"
+            role="alert"
+            aria-live="polite">
+          </p>
+
+          <button class="primary-button" type="submit">
+            Kirim Ulang Tautan
+          </button>
+
+        </form>
       </section>
     `;
 
@@ -281,6 +312,8 @@
 
     $("#createAdminForm", overlay)
       .addEventListener("submit", handleCreateAdmin);
+    $("#resendAdminForm", overlay)
+      .addEventListener("submit", handleResendAdminAccess);
   }
 
   async function handleCreateAdmin(event) {
@@ -318,6 +351,37 @@
 
       button.disabled = false;
       button.textContent = "Kirim Undangan";
+    }
+  }
+
+    async function handleResendAdminAccess(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const email = $("#resendAdminEmail", form).value.trim();
+    const error = $("#resendAdminError", form);
+    const button = form.querySelector('[type="submit"]');
+
+    button.disabled = true;
+    button.textContent = "Mengirim...";
+    error.textContent = "";
+
+    try {
+      await TechOpsAPI.resendAdminAccess(email);
+
+      closeDynamicModal();
+
+      notify(
+        "Tautan pengaturan password berhasil diminta untuk dikirim ke " +
+        email
+      );
+
+    } catch (err) {
+      error.textContent =
+        err.message || "Gagal mengirim tautan akses.";
+
+      button.disabled = false;
+      button.textContent = "Kirim Ulang Tautan";
     }
   }
 
