@@ -397,6 +397,7 @@
 
 </nav>
 
+
 <!-- LOGIN ADMIN MODAL -->
 <div
   class="modal-overlay"
@@ -420,22 +421,26 @@
     <h2 id="loginTitle">Login Admin</h2>
 
     <p class="modal-description">
-      Masukkan PIN Admin untuk mengelola GoJak TechOps.
+      Masukkan email dan password Admin untuk mengelola GoJak TechOps.
     </p>
 
     <form id="loginForm">
 
-      <label for="adminPin">PIN Admin</label>
-
+      <label for="adminEmail">Email Admin</label>
       <input
-        id="adminPin"
-        name="pin"
+        id="adminEmail"
+        name="email"
+        type="email"
+        placeholder="Masukkan email Admin"
+        autocomplete="username"
+        required>
+
+      <label for="adminPassword">Password</label>
+      <input
+        id="adminPassword"
+        name="password"
         type="password"
-        inputmode="numeric"
-        pattern="[0-9]{6}"
-        minlength="6"
-        maxlength="6"
-        placeholder="Masukkan 6 digit PIN"
+        placeholder="Masukkan password"
         autocomplete="current-password"
         required>
 
@@ -459,6 +464,7 @@
 
 </div>
 
+
 <!-- NOTIFICATION -->
 <div
   class="toast-region"
@@ -468,6 +474,7 @@
 </div>
 
 <!-- SCRIPT -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="api.js"></script>
 <script src="js/app.js"></script>
 <script src="js/auth.js"></script>
