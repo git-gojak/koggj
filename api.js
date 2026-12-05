@@ -1,570 +1,837 @@
+
 (function () {
   "use strict";
 
-  const API_URL =
-    "https://script.google.com/macros/s/AKfycbzZDgkgWTr6_JUY9pBgr6RFtm41DKA3C7bazuTNw26IVBNEpgrN72IpawsIE74HV2MK/exec";
+  const SUPABASE_URL =
+    "https://bvqurazhycwgrskksipg.supabase.co";
 
-  const PARENT_ORIGIN = "https://git-gojak.github.io";
-  const PARENT_SOURCE = "GOJAK_TECHOPS";
-  const BRIDGE_SOURCE = "GOJAK_TECHOPS_AUTH";
+  // Gunakan Publishable key, bukan service_role atau secret key.
+  onst SUPABASE_KEY = "sb_publishable_a7_jFxSVXRfo7ptQdi-SxQ_0XIwdpa9";
 
-  let bridgeFrame = null;
-  let bridgeReady = false;
-  let bridgePromise = null;
-  let bridgeResolve = null;
-  let bridgeReject = null;
-
-  let bridgeWindow = null;
-  let bridgeOrigin = "";
-
-  const SESSION_STORAGE_KEY = "GOJAK_TECHOPS_SESSION";
-
-  let sessionId = "";
-
-  try {
-    sessionId = localStorage.getItem(SESSION_STORAGE_KEY) || "";
-  } catch (error) {
-    console.warn("Tidak dapat membaca sesi Admin:", error);
+  if (!window.supabase?.createClient) {
+    console.error("Supabase JS belum dimuat. Periksa index.html.");
+    return;
   }
 
-  /*
-  try {
-    sessionId = sessionStorage.getItem(SESSION_STORAGE_KEY) || "";
-  } catch (error) {
-    console.warn("Tidak dapat membaca sesi Admin:", error);
-  }
-  */
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    }
+  );
 
-  let user = null;
-  let requestCounter = 0;
-
-  const pendingRequests = new Map();
+  let currentUser = null;
+  let profilePromise = null;
   const authListeners = [];
 
-  function createRequestId() {
-    requestCounter++;
-    return "req_" + Date.now() + "_" + requestCounter;
-  }
+  // =========================================================
+  // AUTHENTICATION
+  // =========================================================
 
-  function notifyAuthChange() {
+  function notifyAuth() {
+    const state = {
+      authenticated: isAuthenticated(),
+      user: currentUser
+    };
+
     authListeners.forEach(function (callback) {
       try {
-        callback({
-          authenticated: !!sessionId,
-          user: user
-        });
+        callback(state);
       } catch (error) {
-        console.error("Auth listener error:", error);
+        console.error("Auth listener:", error);
       }
     });
   }
 
-  function clearSession() {
-    sessionId = "";
-    user = null;
-
-    try {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      //sessionStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch (error) {
-      console.warn("Tidak dapat menghapus sesi Admin:", error);
+  function throwError(error, fallback) {
+    if (error) {
+      console.error(fallback, error);
+      throw new Error(error.message || fallback);
     }
-
-    notifyAuthChange();
   }
 
-  // Sinkronisasi session antar-tab browser
-  window.addEventListener("storage", function (event) {
-    if (event.key !== SESSION_STORAGE_KEY) return;
+  async function loadProfile(authUser) {
+    if (!authUser) {
+      currentUser = null;
+      notifyAuth();
+      return null;
+    }
 
-    sessionId = event.newValue || "";
-    user = null;
+    const { data, error } = await db
+      .from("users")
+      .select("*")
+      .eq("auth_user_id", authUser.id)
+      .maybeSingle();
 
-    notifyAuthChange();
-  });
+    throwError(error, "Gagal membaca profil pengguna.");
 
-  function isTrustedBridgeOrigin(origin) {
+    if (!data || data.is_active !== true) {
+      currentUser = null;
+      notifyAuth();
+
+      await db.auth.signOut();
+
+      throw new Error(
+        "Akun tidak aktif atau profil tidak ditemukan."
+      );
+    }
+
+    currentUser = {
+      id: data.id,
+      authUserId: authUser.id,
+      nama: data.nama,
+      email: data.email || authUser.email,
+      role: data.role,
+      is_active: data.is_active
+    };
+
+    notifyAuth();
+    return currentUser;
+  }
+
+  async function ensureProfile() {
+    const { data, error } = await db.auth.getSession();
+
+    throwError(error, "Gagal memeriksa sesi login.");
+
+    const authUser = data.session?.user;
+
+    if (!authUser) {
+      currentUser = null;
+      return null;
+    }
+
+    if (currentUser?.authUserId === authUser.id) {
+      return currentUser;
+    }
+
+    if (!profilePromise) {
+      profilePromise = loadProfile(authUser)
+        .finally(function () {
+          profilePromise = null;
+        });
+    }
+
+    return profilePromise;
+  }
+
+  async function login(email, password) {
+    const { data, error } = await db.auth.signInWithPassword({
+      email: String(email || "").trim(),
+      password: String(password || "")
+    });
+
+    throwError(error, "Login gagal.");
+
     try {
-      const hostname = new URL(origin).hostname;
+      const profile = await loadProfile(data.user);
 
-      return hostname === "script.google.com" ||
-        hostname.endsWith(".googleusercontent.com");
+      if (profile.role !== "Admin") {
+        currentUser = null;
+        notifyAuth();
+
+        await db.auth.signOut();
+
+        throw new Error(
+          "Akun ini tidak memiliki akses Admin."
+        );
+      }
+
+      return {
+        success: true,
+        user: profile
+      };
     } catch (error) {
+      currentUser = null;
+      notifyAuth();
+
+      await db.auth.signOut();
+
+      throw error;
+    }
+  }
+
+  async function logout() {
+    const { error } = await db.auth.signOut();
+
+    throwError(error, "Logout gagal.");
+
+    currentUser = null;
+    notifyAuth();
+
+    return true;
+  }
+
+  async function changePassword(oldPassword, newPassword) {
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    throwError(
+      sessionError,
+      "Gagal memeriksa sesi login."
+    );
+
+    const email = sessionData.session?.user?.email;
+
+    if (!email) {
+      throw new Error("Silakan login terlebih dahulu.");
+    }
+
+    const { error: verifyError } =
+      await db.auth.signInWithPassword({
+        email: email,
+        password: oldPassword
+      });
+
+    throwError(
+      verifyError,
+      "Password lama tidak sesuai."
+    );
+
+    const { error } = await db.auth.updateUser({
+      password: newPassword
+    });
+
+    throwError(
+      error,
+      "Gagal mengganti password."
+    );
+
+    return { success: true };
+  }
+
+  async function validateSession() {
+    try {
+      const profile = await ensureProfile();
+
+      return !!profile &&
+        profile.role === "Admin" &&
+        profile.is_active === true;
+    } catch (error) {
+      console.warn("Validasi sesi:", error.message);
       return false;
     }
   }
 
-  function isBridgeFrameSource(source) {
-    if (!bridgeFrame || !source) return false;
-
-    const pending = [bridgeFrame.contentWindow];
-    const visited = new Set();
-
-    while (pending.length) {
-      const current = pending.shift();
-
-      if (!current || visited.has(current)) continue;
-
-      if (current === source) return true;
-
-      visited.add(current);
-
-      try {
-        for (let i = 0; i < current.frames.length; i++) {
-          pending.push(current.frames[i]);
-        }
-      } catch (error) {
-        // Frame lintas domain yang tidak dapat diperiksa dilewati.
-      }
-    }
-
-    return false;
-  }
-
-  function initializeBridge() {
-    if (bridgeReady && bridgeFrame && bridgeWindow) {
-      return Promise.resolve();
-    }
-
-    if (bridgePromise) {
-      return bridgePromise;
-    }
-
-    bridgePromise = new Promise(function (resolve, reject) {
-      bridgeResolve = resolve;
-      bridgeReject = reject;
-
-      bridgeFrame = document.createElement("iframe");
-      bridgeFrame.src = API_URL + "?page=auth-bridge";
-      bridgeFrame.style.display = "none";
-      bridgeFrame.setAttribute("aria-hidden", "true");
-      bridgeFrame.setAttribute("title", "GoJak TechOps Auth Bridge");
-
-      const timeout = setTimeout(function () {
-        if (!bridgeReady) {
-          bridgeReady = false;
-          bridgeWindow = null;
-          bridgeOrigin = "";
-          bridgePromise = null;
-
-          bridgeFrame?.remove();
-          bridgeFrame = null;
-
-          if (bridgeReject) {
-            bridgeReject(new Error("AuthBridge tidak merespons."));
-          }
-
-          bridgeResolve = null;
-          bridgeReject = null;
-        }
-      }, 20000);
-
-      bridgeFrame.onerror = function () {
-        clearTimeout(timeout);
-
-        bridgeReady = false;
-        bridgeWindow = null;
-        bridgeOrigin = "";
-        bridgePromise = null;
-
-        if (bridgeReject) {
-          bridgeReject(new Error("Gagal memuat AuthBridge."));
-        }
-
-        bridgeResolve = null;
-        bridgeReject = null;
-
-        bridgeFrame?.remove();
-        bridgeFrame = null;
-      };
-
-      document.body.appendChild(bridgeFrame);
-
-      const originalResolve = resolve;
-
-      bridgeResolve = function () {
-        clearTimeout(timeout);
-        originalResolve();
-      };
-    });
-
-    return bridgePromise;
-  }
-
-  function send(type, payload) {
-    return initializeBridge().then(function () {
-      return new Promise(function (resolve, reject) {
-        if (!bridgeWindow || !bridgeOrigin || !bridgeReady) {
-          reject(new Error("Koneksi AuthBridge belum siap."));
-          return;
-        }
-
-        const requestId = createRequestId();
-
-        const timeout = setTimeout(function () {
-          pendingRequests.delete(requestId);
-          reject(new Error("Permintaan ke server timeout."));
-        }, 30000);
-
-        pendingRequests.set(requestId, {
-          resolve: function (result) {
-            clearTimeout(timeout);
-            resolve(result);
-          },
-          reject: function (error) {
-            clearTimeout(timeout);
-            reject(error);
-          }
-        });
-
-        try {
-          // Kirim ke frame yang benar-benar mengirim BRIDGE_READY.
-          bridgeWindow.postMessage({
-            source: PARENT_SOURCE,
-            type: type,
-            requestId: requestId,
-            payload: payload || {}
-          }, bridgeOrigin);
-
-        } catch (error) {
-          clearTimeout(timeout);
-          pendingRequests.delete(requestId);
-          reject(error);
-        }
-      });
-    });
-  }
-
-  window.addEventListener("message", function (event) {
-    if (!bridgeFrame) return;
-
-    if (!isBridgeFrameSource(event.source)) return;
-
-    if (!isTrustedBridgeOrigin(event.origin)) return;
-
-    const message = event.data;
-
-    if (!message || message.source !== BRIDGE_SOURCE) return;
-
-    if (message.type === "BRIDGE_READY") {
-      bridgeWindow = event.source;
-      bridgeOrigin = event.origin;
-      bridgeReady = true;
-
-      if (bridgeResolve) {
-        bridgeResolve();
-      }
-
-      bridgeResolve = null;
-      bridgeReject = null;
-
-      return;
-    }
-
-    if (event.source !== bridgeWindow) return;
-    if (event.origin !== bridgeOrigin) return;
-
-    const payload = message.payload || {};
-    const requestId = payload.requestId;
-
-    if (!requestId || !pendingRequests.has(requestId)) return;
-
-    const pending = pendingRequests.get(requestId);
-    pendingRequests.delete(requestId);
-
-    if (payload.success) {
-      pending.resolve(payload.result);
-    } else {
-      pending.reject(
-        new Error(payload.message || "Permintaan gagal.")
-      );
-    }
-  });
-
-  /* LOGIN ADMIN */
-
-  async function login(pin) {
-    if (typeof pin !== "string" || !/^[0-9]{6}$/.test(pin)) {
-      throw new Error("PIN harus terdiri dari 6 digit angka.");
-    }
-
-    const loginStartedAt = performance.now();
-
-    let result;
-
-    try {
-      result = await send("LOGIN", { pin: pin });
-
-      console.info(
-        "WAKTU RESPONS LOGIN:",
-        ((performance.now() - loginStartedAt) / 1000).toFixed(2),
-        "detik"
-      );
-
-    } catch (error) {
-      console.info(
-        "WAKTU LOGIN GAGAL:",
-        ((performance.now() - loginStartedAt) / 1000).toFixed(2),
-        "detik"
-      );
-
-      throw error;
-    }
-
-    if (!result || !result.success || !result.sessionId) {
-      throw new Error(
-        result?.message || "Login Admin gagal."
-      );
-    }
-
-    sessionId = result.sessionId;
-
-    try {
-      localStorage.setItem(SESSION_STORAGE_KEY, sessionId);
-      //sessionStorage.setItem(SESSION_STORAGE_KEY, sessionId);
-    } catch (error) {
-      console.warn("Tidak dapat menyimpan sesi Admin:", error);
-    }
-
-    user = result.user || {
-      nama: "Admin",
-      role: "Admin"
-    };
-
-    notifyAuthChange();
-
-    return result;
-  }
-
-  /* INISIALISASI PIN */
-
-  async function initializePin(token, pin) {
-    if (!/^\d{6}$/.test(String(pin || ""))) {
-      throw new Error("PIN harus terdiri dari 6 digit.");
-    }
-
-    const result = await send("INITIALIZE_PIN", {
-      token: token,
-      pin: pin
-    });
-
-    if (!result || result.success === false) {
-      throw new Error(
-        result?.message || "Gagal menginisialisasi PIN."
-      );
-    }
-
-    return result;
-  }
-
-  /* VALIDASI SESSION */
-
-  async function validateSession() {
-    if (!sessionId) return false;
-
-    try {
-      const result = await send("VALIDATE_SESSION", {
-        sessionId: sessionId
-      });
-
-      // Backend memastikan sesi masih berlaku.
-      if (result && result.success === true) {
-        user = result.user || user;
-        notifyAuthChange();
-        return true;
-      }
-
-      // Hapus hanya jika backend secara eksplisit
-      // menyatakan sesi tidak valid atau kedaluwarsa.
-      if (result && result.success === false) {
-        clearSession();
-        return false;
-      }
-
-      // Respons tidak jelas: pertahankan session ID.
-      return null;
-
-    } catch (error) {
-      // Gangguan koneksi bukan berarti sesi kedaluwarsa.
-      console.warn(
-        "Validasi sesi gagal sementara. Session ID dipertahankan:",
-        error
-      );
-
-      return null;
-    }
-  }
-
-  /* LOGOUT ADMIN */
-
-  async function logout() {
-    if (!sessionId) {
-      clearSession();
-      return true;
-    }
-
-    const currentSession = sessionId;
-
-    try {
-      const result = await send("LOGOUT", {
-        sessionId: currentSession
-      });
-
-      if (!result || result.success === false) {
-        throw new Error(
-          result?.message || "Logout gagal."
-        );
-      }
-
-      clearSession();
-      return true;
-
-    } catch (error) {
-      clearSession();
-      throw error;
-    }
-  }
-
-  /* GANTI PIN ADMIN */
-
-  async function changePin(oldPin, newPin) {
-    if (!sessionId) {
-      throw new Error("Admin harus login terlebih dahulu.");
-    }
-
-    if (
-      !/^[0-9]{6}$/.test(oldPin) ||
-      !/^[0-9]{6}$/.test(newPin)
-    ) {
-      throw new Error("PIN harus terdiri dari 6 digit angka.");
-    }
-
-    if (oldPin === newPin) {
-      throw new Error("PIN baru harus berbeda dari PIN lama.");
-    }
-
-    const result = await send("CHANGE_PIN", {
-      sessionId: sessionId,
-      oldPin: oldPin,
-      newPin: newPin
-    });
-
-    if (result && result.success === false) {
-      throw new Error(result.message || "Gagal mengganti PIN.");
-    }
-
-    clearSession();
-
-    return result;
-  }
-
-  /* REQUEST DATA */
-
-  async function request(action, payload) {
-    const result = await send("API_REQUEST", {
-      sessionId: sessionId || "",
-      action: action,
-      payload: payload || {}
-    });
-
-    if (!result || result.success === false) {
-      throw new Error(
-        result?.message || "Permintaan data gagal."
-      );
-    }
-
-    return result;
-  }
-
-  async function get(action, params) {
-    const result = await request(action, params || {});
-    return result.data;
-  }
-
-  /*
-   * REQUEST DATA PUBLIK
-   * Selalu mengirim sessionId kosong agar Backend
-   * memproses permintaan sebagai akses publik.
-   * Tidak mengubah sesi Admin yang tersimpan.
-   */
-
-  async function requestPublic(action, payload) {
-    const result = await send("API_REQUEST", {
-      sessionId: "",
-      action: action,
-      payload: payload || {}
-    });
-
-    if (!result || result.success === false) {
-      throw new Error(
-        result?.message || "Permintaan data publik gagal."
-      );
-    }
-
-    return result;
-  }
-
-  async function getPublic(action, params) {
-    const result = await requestPublic(action, params || {});
-    return result.data;
-  }
-
-  /* STATUS AUTHENTIKASI */
-
   function isAuthenticated() {
-    return !!sessionId;
+    return !!currentUser &&
+      currentUser.role === "Admin" &&
+      currentUser.is_active === true;
   }
 
   function getUser() {
-    return user;
+    return currentUser;
   }
 
   function onAuthChange(callback) {
-    if (typeof callback === "function") {
-      authListeners.push(callback);
+    if (typeof callback !== "function") {
+      return;
+    }
+
+    authListeners.push(callback);
+
+    try {
+      callback({
+        authenticated: isAuthenticated(),
+        user: currentUser
+      });
+    } catch (error) {
+      console.error("Auth listener:", error);
     }
   }
 
-  /* PUBLIC API */
+  // =========================================================
+  // INVENTARIS
+  // =========================================================
 
-  window.TechOpsAPI = {
-    get: get,
-    request: request,
-    getPublic: getPublic,
-    requestPublic: requestPublic,
-    login: login,
-    initializePin: initializePin,
-    validateSession: validateSession,
-    logout: logout,
-    changePin: changePin,
-    isAuthenticated: isAuthenticated,
-    getUser: getUser,
-    onAuthChange: onAuthChange
-  };
+  function requireAdmin() {
+    if (!isAuthenticated()) {
+      throw new Error("Silakan login sebagai Admin.");
+    }
+  }
 
-  /* PERSIAPAN KONEKSI AUTHBRIDGE */
+  async function selectRows(table, includeArchived) {
+    let query = db.from(table).select("*");
 
-  function warmupBridge() {
-    const start = function () {
-      initializeBridge().catch(function (error) {
-        console.warn(
-          "Persiapan koneksi AuthBridge:",
-          error
-        );
-      });
+    if (!includeArchived) {
+      query = query.neq("status", "Arsip");
+    }
+
+    const { data, error } = await query;
+
+    throwError(
+      error,
+      "Gagal mengambil data " + table + "."
+    );
+
+    return data || [];
+  }
+
+  async function getComputers(params = {}) {
+    if (isAuthenticated()) {
+      return selectRows(
+        "computers",
+        params.includeArchived === true
+      );
+    }
+
+    return selectRows(
+      "computers_public_data",
+      false
+    );
+  }
+
+  async function getPrinters(params = {}) {
+    if (isAuthenticated()) {
+      return selectRows(
+        "printers",
+        params.includeArchived === true
+      );
+    }
+
+    return selectRows(
+      "printers_public_data",
+      false
+    );
+  }
+
+  function cleanAssetPayload(payload) {
+    const row = { ...(payload || {}) };
+
+    [
+      "id",
+      "legacy_id",
+      "created_at",
+      "updated_at",
+      "created_by",
+      "updated_by",
+      "archived_at",
+      "archived_by",
+      "komputer_public",
+      "serial_public"
+    ].forEach(function (key) {
+      delete row[key];
+    });
+
+    return row;
+  }
+
+  async function createAsset(table, payload) {
+    requireAdmin();
+
+    const row = cleanAssetPayload(payload.data);
+
+    if (!row.serial) {
+      throw new Error("Serial perangkat wajib diisi.");
+    }
+
+    row.status = row.status || "Aktif";
+    row.created_by = currentUser.id;
+    row.updated_by = currentUser.id;
+
+    const { data, error } = await db
+      .from(table)
+      .insert(row)
+      .select()
+      .single();
+
+    throwError(
+      error,
+      "Gagal menambahkan data inventaris."
+    );
+
+    return data;
+  }
+
+  async function updateAsset(table, payload) {
+    requireAdmin();
+
+    const row = cleanAssetPayload(payload.data);
+
+    const originalSerial = String(
+      payload.serial ||
+      payload.originalSerial ||
+      row.serial ||
+      ""
+    ).trim();
+
+    if (!originalSerial) {
+      throw new Error("Serial perangkat tidak ditemukan.");
+    }
+
+    row.updated_by = currentUser.id;
+
+    const { data, error } = await db
+      .from(table)
+      .update(row)
+      .eq("serial", originalSerial)
+      .select()
+      .single();
+
+    throwError(
+      error,
+      "Gagal memperbarui data inventaris."
+    );
+
+    return data;
+  }
+
+  async function setArchive(table, payload, archived) {
+    requireAdmin();
+
+    const serial = String(
+      payload.serial || ""
+    ).trim();
+
+    if (!serial) {
+      throw new Error("Serial perangkat tidak ditemukan.");
+    }
+
+    const changes = archived
+      ? {
+          status: "Arsip",
+          archived_at: new Date().toISOString(),
+          archived_by: currentUser.id,
+          updated_by: currentUser.id
+        }
+      : {
+          status: "Aktif",
+          archived_at: null,
+          archived_by: null,
+          updated_by: currentUser.id
+        };
+
+    const { data, error } = await db
+      .from(table)
+      .update(changes)
+      .eq("serial", serial)
+      .select()
+      .single();
+
+    throwError(
+      error,
+      archived
+        ? "Gagal mengarsipkan perangkat."
+        : "Gagal mengaktifkan perangkat kembali."
+    );
+
+    return data;
+  }
+
+  // =========================================================
+  // MAINTENANCE
+  // =========================================================
+
+  async function getMaintenance() {
+    const table = isAuthenticated()
+      ? "maintenance"
+      : "maintenance_public_data";
+
+    const { data, error } = await db
+      .from(table)
+      .select("*")
+      .order("tanggal", { ascending: false });
+
+    throwError(
+      error,
+      "Gagal mengambil riwayat Maintenance."
+    );
+
+    return (data || []).map(function (row) {
+      return {
+        ...row,
+        Tanggal: row.tanggal,
+        jenis_kegiatan: row.kegiatan
+      };
+    });
+  }
+
+  async function createMaintenance(payload) {
+    requireAdmin();
+
+    const input = payload.data || {};
+
+    const type = String(
+      input.jenis_aset || ""
+    ).trim().toLowerCase();
+
+    const serial = String(
+      input.serial || ""
+    ).trim();
+
+    if (
+      !serial ||
+      !["komputer", "printer"].includes(type)
+    ) {
+      throw new Error(
+        "Data perangkat Maintenance tidak valid."
+      );
+    }
+
+    const table = type === "komputer"
+      ? "computers"
+      : "printers";
+
+    const { data: asset, error: assetError } = await db
+      .from(table)
+      .select("id, serial, komputer, unit")
+      .eq("serial", serial)
+      .maybeSingle();
+
+    throwError(
+      assetError,
+      "Gagal mencari perangkat Maintenance."
+    );
+
+    if (!asset) {
+      throw new Error("Perangkat tidak ditemukan.");
+    }
+
+    const row = {
+      jenis_aset: type,
+      nama_aset: input.nama_aset ||
+        (type === "komputer" ? asset.komputer : asset.unit) ||
+        "",
+      serial: serial,
+
+      computer_id: type === "komputer"
+        ? asset.id
+        : null,
+
+      printer_id: type === "printer"
+        ? asset.id
+        : null,
+
+      tanggal: input.Tanggal || input.tanggal,
+
+      kegiatan:
+        input.jenis_kegiatan ||
+        input.kegiatan,
+
+      kondisi: input.kondisi,
+
+      keterangan:
+        input.deskripsi_kegiatan ||
+        input.keterangan ||
+        "",
+
+      refill: input.refill || "T",
+      teknisi: input.teknisi || "Teknisi",
+      created_by: currentUser.id
     };
 
-    if (document.readyState === "loading") {
-      document.addEventListener(
-        "DOMContentLoaded",
-        start,
-        { once: true }
+    if (!row.tanggal || !row.kegiatan || !row.kondisi) {
+      throw new Error(
+        "Tanggal, kegiatan, dan kondisi wajib diisi."
       );
-    } else {
-      start();
     }
+
+    const { data, error } = await db
+      .from("maintenance")
+      .insert(row)
+      .select()
+      .single();
+
+    throwError(
+      error,
+      "Gagal menyimpan Maintenance."
+    );
+
+    return {
+      ...data,
+      Tanggal: data.tanggal,
+      jenis_kegiatan: data.kegiatan
+    };
   }
 
-  warmupBridge();
+  // =========================================================
+  // DASHBOARD DAN QR
+  // =========================================================
+
+  async function getArchiveCounts() {
+    const { data, error } = await db.rpc(
+      "archive_counts"
+    );
+
+    throwError(
+      error,
+      "Gagal mengambil jumlah arsip."
+    );
+
+    return data;
+  }
+
+  async function getQrInfo(payload) {
+    const { data, error } = await db.rpc(
+      "qr_lookup",
+      {
+        p_qr: String(payload?.qr || "").trim()
+      }
+    );
+
+    throwError(
+      error,
+      "Gagal mencari perangkat melalui QR."
+    );
+
+    return data;
+  }
+
+  // =========================================================
+  // HARDWARE SCANNER
+  // =========================================================
+
+  async function saveHardwareScan(payload) {
+    requireAdmin();
+
+    const computer = cleanAssetPayload(
+      payload.computer
+    );
+
+    if (!computer.serial) {
+      throw new Error(
+        "Serial komputer tidak ditemukan."
+      );
+    }
+
+    const { data: existing, error: findError } =
+      await db
+        .from("computers")
+        .select("id, status")
+        .eq("serial", computer.serial)
+        .maybeSingle();
+
+    throwError(
+      findError,
+      "Gagal memeriksa data komputer."
+    );
+
+    computer.updated_by = currentUser.id;
+
+    if (existing) {
+      delete computer.status;
+
+      const { data, error } = await db
+        .from("computers")
+        .update(computer)
+        .eq("id", existing.id)
+        .select()
+        .single();
+
+      throwError(
+        error,
+        "Gagal menyimpan hasil scan komputer."
+      );
+
+      return data;
+    }
+
+    computer.status = "Aktif";
+    computer.created_by = currentUser.id;
+
+    const { data, error } = await db
+      .from("computers")
+      .insert(computer)
+      .select()
+      .single();
+
+    throwError(
+      error,
+      "Gagal menambahkan komputer hasil scan."
+    );
+
+    return data;
+  }
+
+  // =========================================================
+  // API REQUEST ROUTER
+  // =========================================================
+
+  async function request(action, payload = {}) {
+    await ensureProfile();
+
+    let data;
+
+    switch (action) {
+      case "computers.list":
+        data = await getComputers(payload);
+        break;
+
+      case "printers.list":
+        data = await getPrinters(payload);
+        break;
+
+      case "maintenance.list":
+        data = await getMaintenance();
+        break;
+
+      case "inventory.archiveCounts":
+        data = await getArchiveCounts();
+        break;
+
+      case "qr.info":
+        data = await getQrInfo(payload);
+        break;
+
+      case "computers.create":
+        data = await createAsset(
+          "computers",
+          payload
+        );
+        break;
+
+      case "printers.create":
+        data = await createAsset(
+          "printers",
+          payload
+        );
+        break;
+
+      case "computers.update":
+        data = await updateAsset(
+          "computers",
+          payload
+        );
+        break;
+
+      case "printers.update":
+        data = await updateAsset(
+          "printers",
+          payload
+        );
+        break;
+
+      case "computers.archive":
+        data = await setArchive(
+          "computers",
+          payload,
+          true
+        );
+        break;
+
+      case "printers.archive":
+        data = await setArchive(
+          "printers",
+          payload,
+          true
+        );
+        break;
+
+      case "computers.unarchive":
+        data = await setArchive(
+          "computers",
+          payload,
+          false
+        );
+        break;
+
+      case "printers.unarchive":
+        data = await setArchive(
+          "printers",
+          payload,
+          false
+        );
+        break;
+
+      case "maintenance.create":
+        data = await createMaintenance(payload);
+        break;
+
+      case "hardwareScan.save":
+        data = await saveHardwareScan(payload);
+        break;
+
+      default:
+        throw new Error(
+          "Aksi API tidak dikenal: " + action
+        );
+    }
+
+    return {
+      success: true,
+      data: data
+    };
+  }
+
+  async function get(action, params = {}) {
+    const result = await request(action, params);
+    return result.data;
+  }
+
+  async function requestPublic(action, payload = {}) {
+    return request(action, payload);
+  }
+
+  async function getPublic(action, params = {}) {
+    const result = await requestPublic(
+      action,
+      params
+    );
+
+    return result.data;
+  }
+
+  // =========================================================
+  // EXPORT
+  // =========================================================
+
+  window.TechOpsAPI = {
+    db,
+
+    login,
+    logout,
+    changePassword,
+    validateSession,
+    isAuthenticated,
+    getUser,
+    onAuthChange,
+
+    request,
+    get,
+    requestPublic,
+    getPublic
+  };
+
+  // =========================================================
+  // AUTH STATE LISTENER
+  // =========================================================
+
+  db.auth.onAuthStateChange(function (event, session) {
+    if (!session) {
+      currentUser = null;
+      notifyAuth();
+      return;
+    }
+
+    if (
+      event === "SIGNED_IN" ||
+      event === "TOKEN_REFRESHED" ||
+      event === "USER_UPDATED"
+    ) {
+      Promise.resolve().then(function () {
+        loadProfile(session.user).catch(
+          function (error) {
+            console.error(
+              "Gagal memuat profil:",
+              error
+            );
+          }
+        );
+      });
+    }
+  });
+
+  // Pulihkan sesi saat aplikasi dibuka kembali.
+  ensureProfile().catch(function (error) {
+    console.warn(
+      "Pemulihan sesi:",
+      error.message
+    );
+  });
 
 })();
