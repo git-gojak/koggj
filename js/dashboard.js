@@ -143,9 +143,9 @@
     return String(row?.status || "").trim().toLowerCase() === "arsip";
   }
 
-  function activityDate(row) {
-    return row?.["Waktu Dibuat"] || row?.Tanggal || null;
-  }
+   function activityDate(row) {
+     return row?.created_at || row?.["Waktu Dibuat"] || row?.Tanggal || null;
+   }
 
   function keyOf(type, serial, name) {
     const t = typeOf(type);
