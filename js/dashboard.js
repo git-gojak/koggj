@@ -295,9 +295,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="computerAcquired">—</b>New
+              ${iconSvg("plus")} <b id="computerAcquired">—</b> Baru
               <i>·</i>
-              ${iconSvg("trash")} <b id="computerArchived">—</b>Trash
+              ${iconSvg("trash")} <b id="computerArchived">—</b> Arsip
             </small>
           </div>
         </article>
@@ -311,9 +311,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="printerAcquired">—</b>New
+              ${iconSvg("plus")} <b id="printerAcquired">—</b> Baru
               <i>·</i>
-              ${iconSvg("trash")} <b id="printerArchived">—</b>Trash
+              ${iconSvg("trash")} <b id="printerArchived">—</b> Arsip
             </small>
           </div>
         </article>
