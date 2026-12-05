@@ -156,7 +156,7 @@
       "#techOpsProfileModal, " +
       "#techOpsProfileMenu, " +
       "#techOpsCreateAdminModal, " +
-      "#techOpsChangePasswordModal"
+      "#techOpsChangePasswordModal", 
       "#techOpsRecoveryPasswordModal"
     ).forEach(element => element.remove());
   }
