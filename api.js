@@ -255,6 +255,44 @@
     }
   }
 
+    // =========================================================
+  // MANAJEMEN PENGGUNA ADMIN
+  // =========================================================
+
+  async function createAdminUser(nama, email) {
+    requireAdmin();
+
+    nama = String(nama || "").trim();
+    email = String(email || "").trim().toLowerCase();
+
+    if (!nama || !email) {
+      throw new Error("Nama dan email wajib diisi.");
+    }
+
+    const { data, error } = await db.functions.invoke(
+      "admin-create-user",
+      {
+        body: {
+          nama: nama,
+          email: email
+        }
+      }
+    );
+
+    if (error) {
+      console.error("Undangan Admin gagal:", error);
+      throw new Error(
+        error.message || "Gagal mengirim undangan Admin."
+      );
+    }
+
+    if (data?.error) {
+      throw new Error(data.error);
+    }
+
+    return data;
+  }
+
   async function selectRows(table, includeArchived) {
     let query = db.from(table).select("*");
 
@@ -790,6 +828,7 @@
     login,
     logout,
     changePassword,
+    createAdminUser,
     validateSession,
     isAuthenticated,
     getUser,
