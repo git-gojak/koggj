@@ -28,7 +28,7 @@
   let currentUser = null;
   let profilePromise = null;
   const authListeners = [];
-
+  const recoveryListeners = [];
   // =========================================================
   // AUTHENTICATION
   // =========================================================
@@ -225,6 +225,62 @@
     return { success: true };
   }
 
+    async function setRecoveryPassword(newPassword) {
+    newPassword = String(newPassword || "");
+
+    if (newPassword.length < 8) {
+      throw new Error("Password baru minimal 8 karakter.");
+    }
+
+    const { data: sessionData, error: sessionError } =
+      await db.auth.getSession();
+
+    throwError(
+      sessionError,
+      "Gagal memeriksa sesi pemulihan password."
+    );
+
+    const authUser = sessionData.session?.user;
+
+    if (!authUser) {
+      throw new Error(
+        "Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru."
+      );
+    }
+
+    const { data: profile, error: profileError } =
+      await db
+        .from("users")
+        .select("role, is_active")
+        .eq("auth_user_id", authUser.id)
+        .maybeSingle();
+
+    throwError(
+      profileError,
+      "Gagal memeriksa profil Admin."
+    );
+
+    if (
+      !profile ||
+      profile.role !== "Admin" ||
+      profile.is_active !== true
+    ) {
+      throw new Error(
+        "Akun ini tidak memiliki akses Admin aktif."
+      );
+    }
+
+    const { error } = await db.auth.updateUser({
+      password: newPassword
+    });
+
+    throwError(
+      error,
+      "Gagal menyimpan password baru."
+    );
+
+    return { success: true };
+  }
   async function validateSession() {
     try {
       const profile = await ensureProfile();
@@ -264,7 +320,12 @@
       console.error("Auth listener:", error);
     }
   }
-
+  
+  function onPasswordRecovery(callback) {
+    if (typeof callback === "function") {
+      recoveryListeners.push(callback);
+    }
+  }
   // =========================================================
   // INVENTARIS
   // =========================================================
@@ -890,6 +951,8 @@ async function resendAdminAccess(email) {
     isAuthenticated,
     getUser,
     onAuthChange,
+    onPasswordRecovery,
+    setRecoveryPassword,
 
     request,
     get,
@@ -902,6 +965,16 @@ async function resendAdminAccess(email) {
   // =========================================================
 
   db.auth.onAuthStateChange(function (event, session) {
+    if (event === "PASSWORD_RECOVERY") {
+      recoveryListeners.forEach(function (callback) {
+        try {
+          callback();
+        } catch (error) {
+          console.error("Password recovery listener:", error);
+        }
+      });
+    }
+
     if (!session) {
       currentUser = null;
       notifyAuth();
