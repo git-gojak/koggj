@@ -157,9 +157,10 @@
       "#techOpsProfileMenu, " +
       "#techOpsCreateAdminModal, " +
       "#techOpsChangePasswordModal"
+      "#techOpsRecoveryPasswordModal"
     ).forEach(element => element.remove());
   }
-
+  
   function showProfile() {
     closeDynamicModal();
 
@@ -637,6 +638,118 @@
     }
   }
 
+    function showRecoveryPassword() {
+    closeDynamicModal();
+
+    const overlay = document.createElement("div");
+    overlay.className = "modal-overlay open";
+    overlay.id = "techOpsRecoveryPasswordModal";
+
+    overlay.innerHTML = `
+      <section class="modal-card">
+        <div class="modal-logo">GT</div>
+
+        <h2>Atur Password Baru</h2>
+
+        <p class="modal-description">
+          Buat password baru untuk akun Admin Anda.
+          Password minimal 8 karakter.
+        </p>
+
+        <form id="recoveryPasswordForm">
+
+          <label for="recoveryNewPassword">
+            Password Baru
+          </label>
+          <input
+            id="recoveryNewPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            placeholder="Minimal 8 karakter"
+            required>
+
+          <label for="recoveryConfirmPassword">
+            Konfirmasi Password Baru
+          </label>
+          <input
+            id="recoveryConfirmPassword"
+            type="password"
+            autocomplete="new-password"
+            minlength="8"
+            placeholder="Ulangi password baru"
+            required>
+
+          <p
+            id="recoveryPasswordError"
+            class="auth-error"
+            role="alert"
+            aria-live="polite">
+          </p>
+
+          <button class="primary-button" type="submit">
+            Simpan Password Baru
+          </button>
+
+        </form>
+      </section>
+    `;
+
+    document.body.appendChild(overlay);
+
+    $("#recoveryPasswordForm", overlay)
+      .addEventListener("submit", handleRecoveryPassword);
+  }
+
+  async function handleRecoveryPassword(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const newPassword =
+      $("#recoveryNewPassword", form).value;
+    const confirmPassword =
+      $("#recoveryConfirmPassword", form).value;
+
+    const error = $("#recoveryPasswordError", form);
+    const button = form.querySelector('[type="submit"]');
+
+    error.textContent = "";
+
+    if (newPassword.length < 8) {
+      error.textContent =
+        "Password baru minimal 8 karakter.";
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      error.textContent =
+        "Konfirmasi password tidak cocok.";
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Menyimpan...";
+
+    try {
+      await TechOpsAPI.setRecoveryPassword(newPassword);
+      await TechOpsAPI.logout();
+
+      closeDynamicModal();
+
+      notify(
+        "Password berhasil dibuat. Silakan login menggunakan email dan password baru."
+      );
+
+      openLogin();
+
+    } catch (err) {
+      error.textContent =
+        err.message || "Gagal menyimpan password baru.";
+
+      button.disabled = false;
+      button.textContent = "Simpan Password Baru";
+    }
+  }
   // =====================================================
   // LOGIN
   // =====================================================
@@ -785,6 +898,9 @@
     }
   });
 
+  TechOpsAPI.onPasswordRecovery(() => {
+    showRecoveryPassword();
+  });
   // =====================================================
   // TUTUP MODAL DENGAN ESCAPE
   // =====================================================
