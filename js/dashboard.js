@@ -295,9 +295,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="computerAcquired">—</b>
+              ${iconSvg("plus")} <b id="computerAcquired">—</b>New
               <i>·</i>
-              ${iconSvg("trash")} <b id="computerArchived">—</b>
+              ${iconSvg("trash")} <b id="computerArchived">—</b>Trash
             </small>
           </div>
         </article>
@@ -311,9 +311,9 @@ async function loadData() {
               <span style="color:var(--green);font-size:11px;font-weight:600">Aktif</span>
             </div>
             <small>
-              ${iconSvg("plus")} <b id="printerAcquired">—</b>
+              ${iconSvg("plus")} <b id="printerAcquired">—</b>New
               <i>·</i>
-              ${iconSvg("trash")} <b id="printerArchived">—</b>
+              ${iconSvg("trash")} <b id="printerArchived">—</b>Trash
             </small>
           </div>
         </article>
@@ -336,7 +336,7 @@ async function loadData() {
           <div class="stat-info">
             <span>Koneksi</span>
             <strong class="dashboard-connection-label">Memeriksa...</strong>
-            <small>Google Apps Script</small>
+            <small>Postgres | Supabase</small>
           </div>
         </article>
       `;
