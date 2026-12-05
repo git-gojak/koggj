@@ -477,9 +477,13 @@
       ? "computers"
       : "printers";
 
+    const assetColumns = type === "komputer"
+      ? "id, serial, komputer"
+      : "id, serial, unit";
+    
     const { data: asset, error: assetError } = await db
       .from(table)
-      .select("id, serial, komputer, unit")
+      .select(assetColumns)
       .eq("serial", serial)
       .maybeSingle();
 
