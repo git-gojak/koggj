@@ -205,6 +205,26 @@
     return { success: true };
   }
 
+  
+  async function setFirstPassword(newPassword) {
+    requireAdmin();
+
+    if (String(newPassword || "").length < 8) {
+      throw new Error("Password baru minimal 8 karakter.");
+    }
+
+    const { error } = await db.auth.updateUser({
+      password: newPassword
+    });
+
+    throwError(
+      error,
+      "Gagal membuat password pertama."
+    );
+
+    return { success: true };
+  }
+
   async function validateSession() {
     try {
       const profile = await ensureProfile();
@@ -828,6 +848,7 @@
     login,
     logout,
     changePassword,
+    setFirstPassword,
     createAdminUser,
     validateSession,
     isAuthenticated,
