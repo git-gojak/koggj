@@ -415,18 +415,28 @@
         <h2>Ganti Password</h2>
 
         <p class="modal-description">
-          Masukkan password lama dan password baru.
+          Buat password pertama jika akun baru menerima undangan,
+          atau ganti password jika sudah memilikinya.
         </p>
+
+        <button
+          id="firstPasswordModeToggle"
+          class="profile-action"
+          type="button">
+          Belum punya password? Buat password pertama
+        </button>
 
         <form id="changePasswordForm">
 
-          <label for="oldPassword">Password Lama</label>
-          <input
-            id="oldPassword"
-            type="password"
-            autocomplete="current-password"
-            placeholder="Masukkan password lama"
-            required>
+          <div id="oldPasswordField">
+            <label for="oldPassword">Password Lama</label>
+            <input
+              id="oldPassword"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Masukkan password lama"
+              required>
+          </div>
 
           <label for="newPassword">Password Baru</label>
           <input
@@ -476,12 +486,34 @@
 
     $("#changePasswordForm", overlay)
       .addEventListener("submit", handleChangePassword);
+        const modeToggle = $("#firstPasswordModeToggle", overlay);
+    const oldPasswordField = $("#oldPasswordField", overlay);
+    const oldPasswordInput = $("#oldPassword", overlay);
+    const form = $("#changePasswordForm", overlay);
+
+    modeToggle.addEventListener("click", () => {
+      const firstMode = form.dataset.firstPassword !== "true";
+
+      form.dataset.firstPassword = String(firstMode);
+      oldPasswordField.hidden = firstMode;
+      oldPasswordInput.required = !firstMode;
+
+      if (firstMode) {
+        oldPasswordInput.value = "";
+        modeToggle.textContent = "Kembali ke Ganti Password";
+      } else {
+        modeToggle.textContent =
+          "Belum punya password? Buat password pertama";
+      }
+    });
   }
 
   async function handleChangePassword(event) {
     event.preventDefault();
 
     const form = event.currentTarget;
+
+    const firstPassword = form.dataset.firstPassword === "true";
 
     const oldPassword = $("#oldPassword", form).value;
     const newPassword = $("#newPassword", form).value;
@@ -490,8 +522,8 @@
     const error = $("#changePasswordError", form);
     const button = form.querySelector('[type="submit"]');
 
-    if (!oldPassword || !newPassword) {
-      error.textContent = "Semua kolom password wajib diisi.";
+    if ((!firstPassword && !oldPassword) || !newPassword) {
+      error.textContent = "Kolom password wajib diisi.";
       return;
     }
 
@@ -505,7 +537,7 @@
       return;
     }
 
-    if (oldPassword === newPassword) {
+    if (!firstPassword && oldPassword === newPassword) {
       error.textContent =
         "Password baru harus berbeda dari password lama.";
       return;
@@ -515,14 +547,22 @@
     button.textContent = "Menyimpan...";
 
     try {
-      await TechOpsAPI.changePassword(
-        oldPassword,
-        newPassword
-      );
+      if (firstPassword) {
+        await TechOpsAPI.setFirstPassword(newPassword);
+      } else {
+        await TechOpsAPI.changePassword(
+          oldPassword,
+          newPassword
+        );
+      }
 
       closeDynamicModal();
 
-      notify("Password berhasil diganti.");
+      notify(
+        firstPassword
+          ? "Password pertama berhasil dibuat."
+          : "Password berhasil diganti."
+      );
 
     } catch (err) {
       error.textContent =
