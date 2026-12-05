@@ -313,6 +313,41 @@
     return data;
   }
 
+async function resendAdminAccess(email) {
+  requireAdmin();
+
+  email = String(email || "").trim().toLowerCase();
+
+  if (!email) {
+    throw new Error("Email Admin wajib diisi.");
+  }
+
+  const { data, error } = await db.functions.invoke(
+    "admin-create-user",
+    {
+      body: {
+        action: "resend_access",
+        nama: "resend",
+        email: email
+      }
+    }
+  );
+
+  if (error) {
+    console.error("Kirim ulang akses gagal:", error);
+    throw new Error(
+      data?.error || error.message ||
+      "Gagal mengirim ulang tautan akses."
+    );
+  }
+
+  if (data?.error) {
+    throw new Error(data.error);
+  }
+
+  return data;
+}
+  
   async function selectRows(table, includeArchived) {
     let query = db.from(table).select("*");
 
@@ -850,6 +885,7 @@
     changePassword,
     setFirstPassword,
     createAdminUser,
+    resendAdminAccess,
     validateSession,
     isAuthenticated,
     getUser,
