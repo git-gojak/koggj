@@ -744,12 +744,16 @@ async function resendAdminAccess(email) {
   // HARDWARE SCANNER
   // =========================================================
 
-  async function saveHardwareScan(payload) {
+    async function saveHardwareScan(payload = {}) {
     requireAdmin();
 
     const computer = cleanAssetPayload(
       payload.computer
     );
+
+    const scanId = String(
+      payload.scanId || ""
+    ).trim();
 
     if (!computer.serial) {
       throw new Error(
@@ -757,51 +761,34 @@ async function resendAdminAccess(email) {
       );
     }
 
-    const { data: existing, error: findError } =
-      await db
-        .from("computers")
-        .select("id, status")
-        .eq("serial", computer.serial)
-        .maybeSingle();
-
-    throwError(
-      findError,
-      "Gagal memeriksa data komputer."
-    );
-
-    computer.updated_by = currentUser.id;
-
-    if (existing) {
-      delete computer.status;
-
-      const { data, error } = await db
-        .from("computers")
-        .update(computer)
-        .eq("id", existing.id)
-        .select()
-        .single();
-
-      throwError(
-        error,
-        "Gagal menyimpan hasil scan komputer."
+    if (!scanId) {
+      throw new Error(
+        "ID pemindaian tidak tersedia. Silakan scan ulang."
       );
-
-      return data;
     }
 
-    computer.status = "Aktif";
-    computer.created_by = currentUser.id;
-
-    const { data, error } = await db
-      .from("computers")
-      .insert(computer)
-      .select()
-      .single();
+    const { data, error } = await db.rpc(
+      "save_hardware_scan",
+      {
+        p_computer: computer,
+        p_scan_id: scanId
+      }
+    );
 
     throwError(
       error,
-      "Gagal menambahkan komputer hasil scan."
+      "Gagal menyimpan hasil scan dan riwayat pemindaian."
     );
+
+    if (
+      !data ||
+      data.scan_id !== scanId ||
+      !data.scan_history_id
+    ) {
+      throw new Error(
+        "Penyimpanan riwayat scan belum berhasil dikonfirmasi."
+      );
+    }
 
     return data;
   }
