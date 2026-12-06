@@ -219,10 +219,9 @@
   font-size: 12px;
 }
 
-.inventory-eyebrow {
-  color: var(--blue-light);
-  letter-spacing: 1px;
-  font-weight: 700;
+.inventory-heading p {
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .inventory-button {
@@ -420,15 +419,13 @@
 
 /* Grid dasar inventaris */
 
-.inventory-detail-grid,
 .inventory-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
-.inventory-detail-item,
-.inventory-form-field {
+.inventory-detail-item {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -439,8 +436,7 @@
   background: rgba(255,255,255,.025);
 }
 
-.inventory-detail-item small,
-.inventory-form-field span {
+.inventory-detail-item small {
   color: var(--text-muted);
   font-size: 11px;
 }
@@ -449,16 +445,6 @@
   overflow-wrap: anywhere;
   color: var(--text-main);
   font-size: 13px;
-}
-
-.inventory-form-field input {
-  width: 100%;
-  min-height: 39px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-bright);
-  border-radius: 8px;
-  background: var(--bg-input);
-  color: var(--text-main);
 }
 
 .inventory-form-footer {
@@ -485,7 +471,6 @@
     width: 100%;
   }
 
-  .inventory-detail-grid,
   .inventory-form-grid {
     grid-template-columns: 1fr;
   }
@@ -501,13 +486,6 @@
 
 /* Tampilan fallback dan loading */
 
-.maintenance-page {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  min-width: 0;
-}
-
 .maintenance-empty,
 .maintenance-loading {
   display: flex;
@@ -522,14 +500,6 @@
   color: var(--text-muted);
   font-size: 12px;
   text-align: center;
-}
-
-.maintenance-load-error strong {
-  color: var(--text-main);
-}
-
-.maintenance-load-error span {
-  overflow-wrap: anywhere;
 }
 
 /* Tombol Maintenance */
@@ -672,37 +642,6 @@
 }
 
 /* Konfirmasi perangkat dan Detail Inventaris */
-
-.maintenance-confirmation-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: rgba(255,255,255,.025);
-}
-
-.maintenance-confirmation-heading > div {
-  min-width: 0;
-}
-
-.maintenance-confirmation-heading strong {
-  display: block;
-  overflow-wrap: anywhere;
-  color: var(--text-main);
-  font-size: 13px;
-}
-
-.maintenance-confirmation-heading .inventory-status {
-  flex: 0 0 auto;
-  color: inherit;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: normal;
-}
 
 .maintenance-detail-grid {
   display: grid;
