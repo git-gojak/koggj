@@ -744,12 +744,71 @@ async function resendAdminAccess(email) {
   // HARDWARE SCANNER
   // =========================================================
 
-    async function saveHardwareScan(payload = {}) {
+  async function saveHardwareScan(payload = {}) {
     requireAdmin();
 
     const computer = cleanAssetPayload(
       payload.computer
     );
+
+    // Normalisasi waktu hasil scan sebelum dikirim ke Supabase.
+    const rawTimestamp = String(
+      computer.scan_terakhir || ""
+    ).trim();
+
+    const localMatch = rawTimestamp.match(
+      /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2})[.:](\d{2})[.:](\d{2})$/
+    );
+
+    if (localMatch) {
+      const [
+        ,
+        year,
+        month,
+        day,
+        hour,
+        minute,
+        second
+      ] = localMatch;
+
+      const parsedDate = new Date(
+        Number(year),
+        Number(month) - 1,
+        Number(day),
+        Number(hour),
+        Number(minute),
+        Number(second)
+      );
+
+      if (
+        parsedDate.getFullYear() !== Number(year) ||
+        parsedDate.getMonth() !== Number(month) - 1 ||
+        parsedDate.getDate() !== Number(day) ||
+        parsedDate.getHours() !== Number(hour) ||
+        parsedDate.getMinutes() !== Number(minute) ||
+        parsedDate.getSeconds() !== Number(second)
+      ) {
+        throw new Error(
+          "Tanggal atau waktu pemindaian tidak valid."
+        );
+      }
+
+      computer.scan_terakhir = parsedDate.toISOString();
+
+    } else {
+      const parsedDate = new Date(rawTimestamp);
+
+      if (
+        !rawTimestamp ||
+        Number.isNaN(parsedDate.getTime())
+      ) {
+        throw new Error(
+          "Format waktu pemindaian tidak valid."
+        );
+      }
+
+      computer.scan_terakhir = parsedDate.toISOString();
+    }
 
     const scanId = String(
       payload.scanId || ""
