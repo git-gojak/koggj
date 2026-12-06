@@ -701,6 +701,7 @@
       .addEventListener("submit", handleRecoveryPassword);
   }
 
+  
   async function handleRecoveryPassword(event) {
     event.preventDefault();
 
@@ -732,15 +733,12 @@
 
     try {
       await TechOpsAPI.setRecoveryPassword(newPassword);
-      await TechOpsAPI.logout();
 
       closeDynamicModal();
 
       notify(
-        "Password berhasil dibuat. Silakan login menggunakan email dan password baru."
+        "Password berhasil diatur. Anda sudah masuk menggunakan akun Admin."
       );
-
-      openLogin();
 
     } catch (err) {
       error.textContent =
@@ -750,6 +748,7 @@
       button.textContent = "Simpan Password Baru";
     }
   }
+
   // =====================================================
   // LOGIN
   // =====================================================
