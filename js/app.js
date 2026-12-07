@@ -244,6 +244,12 @@ menuToggle?.addEventListener("click", () => {
 
   if (isLandscape) {
     const collapsed = sidebar?.classList.toggle("collapsed");
+
+    document.querySelector(".main-area")?.classList.toggle(
+      "sidebar-expanded",
+      !!collapsed
+    );
+
     menuToggle.setAttribute("aria-expanded", String(!collapsed));
     menuToggle.setAttribute(
       "aria-label",
