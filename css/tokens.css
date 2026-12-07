@@ -3,14 +3,11 @@
   color-scheme: dark;
 
   --bg-main: #0b111b;
-  --bg-sidebar: #101927;
   --bg-panel: #151f2e;
-  --bg-panel-soft: rgba(25, 38, 56, 0.78);
   --bg-input: #0d1725;
 
   --blue: #2589ff;
   --blue-light: #57a8ff;
-  --blue-glow: rgba(37, 137, 255, 0.25);
 
   --green: #22c78b;
   --yellow: #f2bd4b;
