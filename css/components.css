@@ -213,12 +213,6 @@
   font-size: 21px;
 }
 
-.inventory-heading p,
-.inventory-eyebrow {
-  color: var(--text-muted);
-  font-size: 12px;
-}
-
 .inventory-heading p {
   color: var(--text-muted);
   font-size: 12px;
