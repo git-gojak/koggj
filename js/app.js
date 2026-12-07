@@ -14,7 +14,6 @@ document.addEventListener("DOMContentLoaded", () => {
       title: "Printer",
       subtitle: "Inventaris perangkat printer"
     },
-
     maintenance: {
       title: "Maintenance",
       subtitle: "Perawatan dan perbaikan perangkat"
@@ -237,12 +236,30 @@ document.addEventListener("DOMContentLoaded", () => {
       navigateTo(button.dataset.page);
     });
   });
+  
+menuToggle?.addEventListener("click", () => {
+  const isLandscape = window.matchMedia(
+    "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape)"
+  ).matches;
 
-  menuToggle?.addEventListener("click", () => {
-    const opened = sidebar?.classList.toggle("open");
-    sidebarOverlay?.classList.toggle("show", !!opened);
-    menuToggle.setAttribute("aria-expanded", String(!!opened));
-  });
+  if (isLandscape) {
+    const collapsed = sidebar?.classList.toggle("collapsed");
+    menuToggle.setAttribute("aria-expanded", String(!collapsed));
+    menuToggle.setAttribute(
+      "aria-label",
+      collapsed ? "Buka menu" : "Tutup menu"
+    );
+    return;
+  }
+
+  const opened = sidebar?.classList.toggle("open");
+  sidebarOverlay?.classList.toggle("show", !!opened);
+  menuToggle.setAttribute("aria-expanded", String(!!opened));
+  menuToggle.setAttribute(
+    "aria-label",
+    opened ? "Tutup menu" : "Buka menu"
+  );
+});
 
   sidebarOverlay?.addEventListener("click", closeSidebar);
 
