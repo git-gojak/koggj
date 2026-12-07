@@ -313,12 +313,6 @@
   text-align: right;
 }
 
-.dashboard-more {
-  display: block;
-  margin-top: 10px;
-  color: var(--text-muted);
-  font-size: 10px;
-}
 
 /* Kondisi perangkat */
 
