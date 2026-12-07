@@ -323,10 +323,15 @@
   }
 
   .main-area {
-    width: 100%;
-    margin-left: 0;
-    transition: width var(--transition), margin-left var(--transition);
-  }
+  width: calc(100% - var(--sidebar-width));
+  margin-left: var(--sidebar-width);
+  transition: width var(--transition), margin-left var(--transition);
+}
+
+.main-area.sidebar-expanded {
+  width: 100%;
+  margin-left: 0;
+}
 
   .menu-toggle {
     display: grid;
