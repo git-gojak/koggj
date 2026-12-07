@@ -64,7 +64,18 @@ document.addEventListener("DOMContentLoaded", () => {
   const menuToggle = document.getElementById("menuToggle");
   const sidebarOverlay = document.getElementById("sidebarOverlay");
   const mobileQrButton = document.getElementById("mobileQrButton");
+// Default sidebar tertutup pada HP landscape.
+const isPhoneLandscape = window.matchMedia(
+  "(max-width: 1000px) and (max-height: 500px) and (orientation: landscape)"
+).matches;
 
+if (isPhoneLandscape) {
+  sidebar?.classList.add("collapsed");
+  document.querySelector(".main-area")?.classList.add("sidebar-expanded");
+
+  menuToggle?.setAttribute("aria-expanded", "false");
+  menuToggle?.setAttribute("aria-label", "Buka menu");
+}
   function isAdmin() {
     return window.TechOpsAuth?.authenticated === true;
   }
