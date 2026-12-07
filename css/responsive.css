@@ -300,18 +300,22 @@
 
 }
 
-
 /* =========================================
    HP LANDSCAPE
-   Gunakan layout desktop dengan sidebar
+   Sidebar dapat dibuka dan ditutup
    ========================================= */
 
 @media (max-width: 1000px) and (max-height: 500px) and (orientation: landscape) {
 
   .sidebar {
     transform: translateX(0);
+    transition: transform var(--transition);
     overflow-y: auto;
     overscroll-behavior: contain;
+  }
+
+  .sidebar.collapsed {
+    transform: translateX(-100%);
   }
 
   .side-nav {
@@ -319,12 +323,13 @@
   }
 
   .main-area {
-    width: calc(100% - var(--sidebar-width));
-    margin-left: var(--sidebar-width);
+    width: 100%;
+    margin-left: 0;
+    transition: width var(--transition), margin-left var(--transition);
   }
 
   .menu-toggle {
-    display: none;
+    display: grid;
   }
 
   .sidebar-overlay {
@@ -340,3 +345,4 @@
   }
 
 }
+
