@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "gojak-techops-ui-v11-inventory-qr";
+const CACHE_NAME = "gtechops";
 
 const APP_FILES = [
   "./",
