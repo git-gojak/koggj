@@ -7,12 +7,9 @@
     </linearGradient>
   </defs>
 
-  <!-- Latar Belakang Gelap (Hapus baris <rect> ini jika ingin latar belakang transparan) -->
   <rect width="512" height="512" rx="96" fill="#0d101b" />
 
-  <!-- Grup Logo dengan Gradien -->
   <g fill="url(#logoGrad)">
-    <!-- Bingkai Luar Heksagon -->
     <path fill-rule="evenodd" d="
       M 256 64
       L 422 160
@@ -29,7 +26,6 @@
       L 401 172
       Z" />
 
-    <!-- Huruf G Heksagonal di Bagian Dalam -->
     <path d="
       M 256 122
       L 372 189
@@ -51,7 +47,6 @@
       L 140 189
       Z" />
 
-    <!-- Karakter Octocat di Tengah -->
     <path d="
       M 214 202
       C 217 202 224 208 231 215
