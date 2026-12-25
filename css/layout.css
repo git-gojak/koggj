@@ -194,6 +194,10 @@
   gap: 15px;
 }
 
+.topbar-right {
+  position: relative;
+}
+
 .page-heading p {
   margin-top: 2px;
   font-size: 12px;

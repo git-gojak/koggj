@@ -111,14 +111,48 @@
   color: var(--text-main);
 }
 
-.profile-menu-card {
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 110;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  width: 248px;
+  max-width: calc(100vw - 40px);
+  padding: 16px;
+  border: 1px solid var(--border-bright);
+  border-radius: 18px;
+  background: linear-gradient(145deg, #1b2a40, #101a29);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45);
 }
 
-.profile-menu-card .modal-logo {
+.profile-dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin-bottom: 4px;
+}
+
+.profile-dropdown-header .brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.profile-dropdown-header strong {
+  display: block;
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+.profile-dropdown-header small {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 11px;
 }
 
 .profile-action {

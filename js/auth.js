@@ -387,64 +387,88 @@
   }
 
   function profileMenu() {
+    const existing = $("#techOpsProfileMenu");
+    const wasOpen = !!existing;
+
     closeDynamicModal();
 
-    const overlay = document.createElement("div");
-    overlay.className = "modal-overlay open";
-    overlay.id = "techOpsProfileMenu";
+    if (wasOpen) {
+      avatar.setAttribute("aria-expanded", "false");
+      return;
+    }
 
-    overlay.innerHTML = `
-      <section class="modal-card profile-menu-card">
-        <button class="modal-close" type="button"
-          aria-label="Tutup">×</button>
+    const topbarRight = document.querySelector(".topbar-right");
 
-        <div class="modal-logo initials-badge">
-          ${escapeHTML(initials(state.user))}
+    if (!topbarRight) return;
+
+    const dropdown = document.createElement("div");
+    dropdown.className = "profile-dropdown";
+    dropdown.id = "techOpsProfileMenu";
+    dropdown.setAttribute("role", "menu");
+
+    const user = state.user || {};
+
+    dropdown.innerHTML = `
+      <div class="profile-dropdown-header">
+        <div class="brand-logo initials-badge">
+          ${escapeHTML(initials(user))}
         </div>
+        <div>
+          <strong>${escapeHTML(user.nama || user.name || "Admin")}</strong>
+          <small>${escapeHTML(user.role || "Administrator")}</small>
+        </div>
+      </div>
 
-        <h2>Admin</h2>
+      <button class="profile-action" data-action="profile">
+        Profil Admin
+      </button>
 
-        <p class="modal-description">
-          Pengelolaan akun
-        </p>
+      <button class="profile-action" data-action="password">
+        Ganti Password
+      </button>
 
-        <button class="profile-action" data-action="profile">
-          Profil Admin
-        </button>
+      <button class="profile-action" data-action="admin-create">
+        Manajemen Pengguna
+      </button>
 
-        <button class="profile-action" data-action="password">
-          Ganti Password
-        </button>
-
-        <button class="profile-action" data-action="admin-create">
-          Manajemen Pengguna
-        </button>
-
-        <button class="profile-action danger" data-action="logout">
-          Keluar
-        </button>
-      </section>
+      <button class="profile-action danger" data-action="logout">
+        Keluar
+      </button>
     `;
 
-    document.body.appendChild(overlay);
+    topbarRight.appendChild(dropdown);
 
     avatar.setAttribute("aria-expanded", "true");
 
     function closeMenu() {
-      overlay.remove();
+      dropdown.remove();
       avatar.setAttribute("aria-expanded", "false");
+      document.removeEventListener("click", handleOutsideClick, true);
+      document.removeEventListener("keydown", handleEscape);
     }
 
-    overlay.querySelector(".modal-close")
-      .addEventListener("click", closeMenu);
-
-    overlay.addEventListener("click", event => {
-      if (event.target === overlay) {
+    function handleOutsideClick(event) {
+      if (
+        !dropdown.contains(event.target) &&
+        event.target !== avatar &&
+        !avatar.contains(event.target)
+      ) {
         closeMenu();
       }
-    });
+    }
 
-    overlay.querySelectorAll("[data-action]")
+    function handleEscape(event) {
+      if (event.key === "Escape") {
+        closeMenu();
+      }
+    }
+
+    setTimeout(() => {
+      document.addEventListener("click", handleOutsideClick, true);
+      document.addEventListener("keydown", handleEscape);
+    }, 0);
+
+    dropdown.querySelectorAll("[data-action]")
       .forEach(button => {
         button.addEventListener("click", () => {
           const action = button.dataset.action;
