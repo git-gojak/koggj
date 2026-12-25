@@ -403,6 +403,28 @@
 
           `)}
 
+          ${guideItem(14, "Membuat QR Komputer dan Printer", "qr-code", `
+            <p>
+              Fitur ini digunakan untuk mencetak stiker QR yang
+              ditempel pada komputer atau printer, dipakai untuk
+              pemindaian pada menu QR Info dan Maintenance.
+            </p>
+
+            <ol>
+              <li>Login sebagai Admin.</li>
+              <li>Buka menu Komputer atau Printer.</li>
+              <li>
+                Centang perangkat yang diinginkan pada tabel, atau
+                tekan tombol Pilih Halaman Ini untuk memilih semua
+                perangkat pada halaman yang sedang ditampilkan.
+              </li>
+              <li>Tekan tombol Buat QR.</li>
+              <li>Tunggu proses pembuatan QR selesai.</li>
+              <li>File PDF berisi stiker QR akan dihasilkan untuk dicetak.</li>
+            </ol>
+
+          `)}
+
         </div>
 
         `
