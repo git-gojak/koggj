@@ -629,6 +629,47 @@
   line-height: 1.6;
 }
 
+.maintenance-scan-manual {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.maintenance-scan-manual-hint {
+  margin: 0 0 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.maintenance-scan-manual-form {
+  display: flex;
+  gap: 8px;
+}
+
+.maintenance-scan-manual-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-input);
+  color: var(--text-main);
+  font-size: 13px;
+}
+
+.maintenance-scan-manual-form button {
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #329aff, #1260ce);
+  color: white;
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 .maintenance-error {
   display: block;
   margin-bottom: 12px;
