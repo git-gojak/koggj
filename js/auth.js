@@ -94,9 +94,9 @@
   // =====================================================
 
   function updateAvatar() {
-    avatar.textContent = state.authenticated
-      ? initials(state.user)
-      : "GT";
+    avatar.innerHTML = state.authenticated
+      ? escapeHTML(initials(state.user))
+      : '<img src="icons/app-icon.svg" alt="">';
 
     avatar.title = state.authenticated
       ? "Profil Admin"
@@ -181,7 +181,7 @@
         <button class="modal-close" type="button"
           aria-label="Tutup">×</button>
 
-        <div class="modal-logo">
+        <div class="modal-logo initials-badge">
           ${escapeHTML(initials(user))}
         </div>
 
@@ -230,7 +230,7 @@
         <button class="modal-close" type="button"
           aria-label="Tutup">×</button>
 
-        <div class="modal-logo">GT</div>
+        <img class="modal-logo" src="icons/app-icon.svg" alt="">
 
         <h2>Manajemen Pengguna</h2>
 
@@ -398,7 +398,7 @@
         <button class="modal-close" type="button"
           aria-label="Tutup">×</button>
 
-        <div class="modal-logo">
+        <div class="modal-logo initials-badge">
           ${escapeHTML(initials(state.user))}
         </div>
 
@@ -475,7 +475,7 @@
         <button class="modal-close" type="button"
           aria-label="Tutup">×</button>
 
-        <div class="modal-logo">GT</div>
+        <img class="modal-logo" src="icons/app-icon.svg" alt="">
 
         <h2>Ganti Password</h2>
 
@@ -647,7 +647,7 @@
 
     overlay.innerHTML = `
       <section class="modal-card">
-        <div class="modal-logo">GT</div>
+        <img class="modal-logo" src="icons/app-icon.svg" alt="">
 
         <h2>Atur Password Baru</h2>
 
