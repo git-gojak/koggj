@@ -463,6 +463,13 @@
   font-size: 12px;
 }
 
+.inventory-form-hint {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 /* Responsif dasar inventaris */
 
 @media (max-width: 600px) {

@@ -1162,6 +1162,13 @@
   }
 
  
+const INK_COLOR_LABELS = {
+  BK: "BK (Hitam)",
+  C: "C (Cyan)",
+  M: "M (Magenta)",
+  Y: "Y (Yellow)"
+};
+
 async function startInkExport() {
   if (!isAdmin()) {
     alert("Fitur ini hanya dapat digunakan Admin.");
@@ -1175,30 +1182,88 @@ async function startInkExport() {
     return;
   }
 
-  // Buka tab saat klik berlangsung agar tidak diblokir browser.
-  const printWindow = window.open("about:blank", "_blank");
+  const defaults = engine.defaultQuantities || { BK: 2, C: 1, M: 1, Y: 1 };
+  const colors = engine.colors || ["BK", "C", "M", "Y"];
 
-  if (!printWindow) {
-    alert("Tab baru diblokir browser. Izinkan pop-up untuk situs ini.");
-    return;
-  }
+  const overlay = openModal("Jumlah Tinta per Printer", `
+    <form class="inventory-form maintenance-form" id="inkQuantityForm">
+      <p class="inventory-form-hint">
+        Masukkan jumlah tinta per warna yang diajukan untuk setiap
+        printer aktif. Nilai ini dipakai untuk menghitung dan
+        membagi kebutuhan sebelum PDF pengajuan dibuat.
+      </p>
 
-  try {
-    printWindow.document.write(
-      "<!DOCTYPE html><html><body>Menyiapkan laporan Pengajuan Tinta...</body></html>"
-    );
+      <div class="maintenance-form-grid">
+        ${colors.map(color => `
+          <label class="maintenance-field" for="inkQty${color}">
+            <span>${escape(INK_COLOR_LABELS[color] || color)}</span>
+            <input
+              id="inkQty${color}"
+              name="${color}"
+              type="number"
+              min="0"
+              step="1"
+              value="${Number(defaults[color]) || 0}"
+              required>
+          </label>
+        `).join("")}
+      </div>
 
-    await engine.run({ printWindow });
+      <div class="inventory-form-footer">
+        <button type="button" class="inventory-button" data-cancel>
+          ${inventoryIcon("circle-x")}
+          Batal
+        </button>
+        <button type="submit" class="inventory-button inventory-primary">
+          ${inventoryIcon("check")}
+          Buat PDF
+        </button>
+      </div>
+    </form>
+  `);
 
-  } catch (error) {
-    console.error("Pengajuan Tinta PDF gagal:", error);
+  const form = overlay.querySelector("#inkQuantityForm");
 
-    if (!printWindow.closed) {
-      printWindow.close();
+  overlay.querySelector("[data-cancel]")?.addEventListener(
+    "click", closeModal
+  );
+
+  form?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const quantities = {};
+
+    colors.forEach(color => {
+      quantities[color] = Number(form.elements[color]?.value) || 0;
+    });
+
+    closeModal();
+
+    // Buka tab saat klik berlangsung agar tidak diblokir browser.
+    const printWindow = window.open("about:blank", "_blank");
+
+    if (!printWindow) {
+      alert("Tab baru diblokir browser. Izinkan pop-up untuk situs ini.");
+      return;
     }
 
-    alert(error.message || "Gagal menyiapkan laporan.");
-  }
+    try {
+      printWindow.document.write(
+        "<!DOCTYPE html><html><body>Menyiapkan laporan Pengajuan Tinta...</body></html>"
+      );
+
+      await engine.run({ printWindow, quantities });
+
+    } catch (error) {
+      console.error("Pengajuan Tinta PDF gagal:", error);
+
+      if (!printWindow.closed) {
+        printWindow.close();
+      }
+
+      alert(error.message || "Gagal menyiapkan laporan.");
+    }
+  });
 }
 
   // =======================================================
