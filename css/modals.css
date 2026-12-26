@@ -181,3 +181,14 @@
   color: var(--red);
   font-size: 12px;
 }
+
+.modal-card hr {
+  margin: 26px 0 22px;
+  border: none;
+  border-top: 1px solid var(--border-bright);
+}
+
+.modal-card h3 {
+  margin-bottom: 2px;
+  font-size: 15px;
+}
