@@ -52,14 +52,23 @@
 }
 
 .profile-button {
+  display: grid;
+  place-items: center;
   width: 41px;
   height: 41px;
   border: 1px solid rgba(100, 175, 255, 0.4);
   border-radius: 50%;
+  overflow: hidden;
   background: linear-gradient(145deg, #268eff, #164da9);
   color: white;
   font-weight: 800;
   box-shadow: var(--shadow-blue);
+}
+
+.profile-button img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .glass-card,
@@ -356,8 +365,8 @@
 }
 
 .inventory-status.archived {
-  color: #b7bdc7;
-  background: rgba(150,150,150,.12);
+  color: var(--yellow);
+  background: rgba(242, 189, 75, .15);
 }
 
 .inventory-footer {
@@ -452,6 +461,13 @@
   margin-top: 12px;
   color: #ff9b9b;
   font-size: 12px;
+}
+
+.inventory-form-hint {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 /* Responsif dasar inventaris */
@@ -596,6 +612,52 @@
   justify-content: flex-end;
   gap: 9px;
   margin-top: 18px;
+}
+
+/* Label warna tabel riwayat Maintenance */
+
+.maintenance-pill {
+  display: inline-block;
+  padding: 4px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.maintenance-pill-green {
+  color: var(--green);
+  background: rgba(34, 199, 139, .15);
+}
+
+.maintenance-pill-yellow {
+  color: var(--yellow);
+  background: rgba(242, 189, 75, .15);
+}
+
+.maintenance-pill-red {
+  color: var(--red);
+  background: rgba(240, 100, 100, .15);
+}
+
+.maintenance-pill-blue {
+  color: var(--blue-light);
+  background: rgba(87, 168, 255, .15);
+}
+
+.maintenance-pill-teal {
+  color: var(--teal);
+  background: rgba(37, 195, 195, .15);
+}
+
+.maintenance-pill-blue-solid {
+  color: var(--blue);
+  background: rgba(37, 137, 255, .15);
+}
+
+.maintenance-pill-purple {
+  color: var(--purple);
+  background: rgba(166, 139, 255, .15);
 }
 
 /* QR Scanner */

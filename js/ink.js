@@ -21,6 +21,25 @@
     "664": { BK: 100000, C: 100000, M: 100000, Y: 100000 }
   };
 
+  // Jumlah tinta per printer aktif (per warna), dipakai jika Admin
+  // tidak mengubah nilainya pada form sebelum PDF dibuat.
+  const DEFAULT_QUANTITIES = { BK: 2, C: 1, M: 1, Y: 1 };
+
+  function normalizeQuantities(quantities) {
+    const result = { ...DEFAULT_QUANTITIES };
+
+    COLORS.forEach(color => {
+      const raw = quantities?.[color];
+      const value = Math.trunc(Number(raw));
+
+      result[color] = Number.isFinite(value) && value >= 0
+        ? value
+        : DEFAULT_QUANTITIES[color];
+    });
+
+    return result;
+  }
+
   const state = { loading: false };
 
   function escapeHTML(value) {
@@ -65,7 +84,8 @@
     return String(printer.unit || "").trim();
   }
 
-  function calculate(printers) {
+  function calculate(printers, quantitiesPerPrinter) {
+    const perPrinter = normalizeQuantities(quantitiesPerPrinter);
     const groups = new Map();
     const unsupported = [];
     const activePrinters = printers.filter(printer => !isArchived(printer));
@@ -107,10 +127,10 @@
       const row = groups.get(key);
 
       row.printers += 1;
-      row.quantities.BK += 2;
-      row.quantities.C += 1;
-      row.quantities.M += 1;
-      row.quantities.Y += 1;
+      row.quantities.BK += perPrinter.BK;
+      row.quantities.C += perPrinter.C;
+      row.quantities.M += perPrinter.M;
+      row.quantities.Y += perPrinter.Y;
     });
 
     const rows = [...groups.values()].sort((a, b) =>
@@ -213,7 +233,7 @@
     };
   }
 
-  async function loadData(onProgress) {
+  async function loadData(onProgress, quantitiesPerPrinter) {
     onProgress?.("Mengambil data printer terbaru...");
 
     const printers = await window.TechOpsAPI.get(
@@ -229,7 +249,7 @@
 
     onProgress?.("Menghitung kebutuhan dan pembagian tinta...");
 
-    return calculate(printers);
+    return calculate(printers, quantitiesPerPrinter);
   }
 
   function getRowCost(row) {
@@ -776,7 +796,7 @@
     state.loading = true;
 
     try {
-      const data = await loadData(options.onProgress);
+      const data = await loadData(options.onProgress, options.quantities);
 
       await exportPDF(
         data,
@@ -795,5 +815,9 @@
     }
   }
 
-  window.TechOpsInkExport = { run };
+  window.TechOpsInkExport = {
+    run,
+    colors: COLORS,
+    defaultQuantities: { ...DEFAULT_QUANTITIES }
+  };
 })();
