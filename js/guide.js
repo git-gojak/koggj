@@ -137,8 +137,8 @@
             <ol>
               <li>Login sebagai Admin.</li>
               <li>Pilih komputer menggunakan kotak centang pada tabel.</li>
-              <li>Gunakan pilihan Pilih Halaman Ini jika ingin memilih seluruh komputer pada halaman.</li>
-              <li>Tekan tombol Buat QR.</li>
+              <li>Untuk memilih semua komputer pada halaman itu sekaligus, centang kotak pada judul kolom tabel.</li>
+              <li>Tekan tombol QR.</li>
               <li>Tunggu proses pembuatan QR selesai.</li>
               <li>File PDF QR akan dihasilkan untuk dicetak.</li>
             </ol>
@@ -172,8 +172,8 @@
             <ol>
               <li>Login sebagai Admin.</li>
               <li>Pilih printer menggunakan kotak centang pada tabel.</li>
-              <li>Gunakan pilihan Pilih Halaman Ini jika ingin memilih seluruh printer pada halaman.</li>
-              <li>Tekan tombol Buat QR.</li>
+              <li>Untuk memilih semua printer pada halaman itu sekaligus, centang kotak pada judul kolom tabel.</li>
+              <li>Tekan tombol QR.</li>
               <li>Tunggu proses pembuatan QR selesai.</li>
               <li>File PDF QR akan dihasilkan untuk dicetak.</li>
             </ol>
@@ -414,13 +414,16 @@
               <li>Login sebagai Admin.</li>
               <li>Buka menu Komputer atau Printer.</li>
               <li>
-                Centang perangkat yang diinginkan pada tabel, atau
-                tekan tombol Pilih Halaman Ini untuk memilih semua
-                perangkat pada halaman yang sedang ditampilkan.
+                Centang perangkat yang ingin dibuatkan QR pada
+                kotak di setiap baris tabel.
               </li>
-              <li>Tekan tombol Buat QR.</li>
+              <li>
+                Untuk memilih semua perangkat pada halaman itu
+                sekaligus, centang kotak pada judul kolom tabel.
+              </li>
+              <li>Tekan tombol QR.</li>
               <li>Tunggu proses pembuatan QR selesai.</li>
-              <li>File PDF berisi stiker QR akan dihasilkan untuk dicetak.</li>
+              <li>File PDF berisi stiker QR akan dihasilkan untuk diunduh dan dicetak.</li>
             </ol>
 
           `)}
