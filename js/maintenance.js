@@ -805,12 +805,59 @@ function maintenancePill(group, value) {
           </span>
         </div>
 
+        <div class="maintenance-scan-manual">
+          <p class="maintenance-scan-manual-hint">
+            QR rusak atau tidak terbaca? Masukkan nomor serial (SN)
+            secara manual.
+          </p>
+
+          <form
+            id="maintenanceManualSerialForm"
+            class="maintenance-scan-manual-form"
+          >
+            <input
+              type="text"
+              id="maintenanceManualSerialInput"
+              placeholder="Masukkan SN perangkat"
+              autocomplete="off"
+              required
+            >
+            <button type="submit">Cari</button>
+          </form>
+        </div>
+
       </div>
     `;
 
     showModal("Scan QR Perangkat", content, true);
 
     startScanner();
+    bindManualSerialForm();
+  }
+
+  function bindManualSerialForm() {
+    const form = $("#maintenanceManualSerialForm");
+
+    if (!form) return;
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const input = $("#maintenanceManualSerialInput");
+      const serial = input?.value.trim();
+
+      if (!serial) return;
+
+      await stopScanner();
+
+      const message = $("#maintenanceScanMessageText");
+
+      if (message) {
+        message.textContent = "Memeriksa inventaris...";
+      }
+
+      await lookupDevice(serial);
+    });
   }
 
   async function startScanner() {

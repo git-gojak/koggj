@@ -236,6 +236,10 @@
     padding-left: 10px;
   }
 
+  .maintenance-scan-manual-form {
+    flex-direction: column;
+  }
+
   .dashboard-grid {
     gap: 10px;
     margin-bottom: 16px;
